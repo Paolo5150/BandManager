@@ -16,11 +16,7 @@ import {
 import type { Studio } from "@/lib/backend/studios";
 import WaitingConfirmationModal from "./waiting-confirmation-modal";
 import StudioManager from "./studio-manager";
-import { logout } from "@/lib/backend/dashboard-data";
 import LoadingSpinner from "../loading-spinner";
-import LogoutButton from "../logout-button";
-import NavigationLink from "../navigation-link";
-import { navigation } from "../navigation";
 import FullScheduleCalendar from "./full-calendar";
 import OpenInMapsLink from "../open-in-maps-link";
 import { formatEventDateTime as formatEventDate, formatEventTime, getSydneyDateTimeParts } from "@/lib/date-format";
@@ -411,50 +407,8 @@ export default function ScheduleCalendar({
   const canModifySelectedEvent = Boolean(isAdmin && selectedEvent && !selectedEventIsCompleted);
 
   return (
-    <div className="flex min-h-screen bg-[#f8f5f1]">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#e8e1e9] bg-white px-5 py-6 md:flex">
-        <div className="flex items-center gap-3 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ff6b35] text-lg font-bold text-white">
-            B
-          </div>
-          <span className="font-semibold text-[#17202a]">BandManager</span>
-        </div>
-        <nav
-          className="mt-10 flex flex-1 flex-col gap-1"
-          aria-label="Dashboard navigation"
-        >
-          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-[#69727d]">
-            Workspace
-          </p>
-          {navigation.map((item) => (
-            <NavigationLink
-              key={item.href}
-              href={item.href}
-              active={item.label === "Schedule"}
-            >
-              {item.label}
-            </NavigationLink>
-          ))}
-        </nav>
-        <form action={logout}>
-          <LogoutButton className="w-full border-t border-[#eee9e3] px-3 pt-5 text-left text-sm text-[#69727d]" />
-        </form>
-      </aside>
-
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-10 sm:py-8 lg:px-14">
-        <div className="mx-auto min-w-0 max-w-6xl">
-          <nav className="mb-6 flex gap-2 overflow-x-auto pb-1 md:hidden">
-            {navigation.map((item) => (
-              <NavigationLink
-                key={item.href}
-                href={item.href}
-                active={item.label === "Schedule"}
-                mobile
-              >
-                {item.label}
-              </NavigationLink>
-            ))}
-          </nav>
+    <div className="min-w-0">
+      <div className="mx-auto min-w-0 max-w-6xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="inline-flex rounded-full bg-[#fff1e9] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#a04420]">
@@ -509,7 +463,6 @@ export default function ScheduleCalendar({
           <StudioManager initialStudios={studios} isAdmin={isAdmin} loadError={studioError} />
           {message && <p className="mt-4 text-sm text-[#24734b]">{message}</p>}
         </div>
-      </main>
       {reviewEvent && (
         <WaitingConfirmationModal
           event={reviewEvent}
