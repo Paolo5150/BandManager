@@ -13,7 +13,9 @@ import {
   type ScheduleMember,
   type ScheduleUnavailability,
 } from "@/lib/backend/schedule";
+import type { Studio } from "@/lib/backend/studios";
 import WaitingConfirmationModal from "./waiting-confirmation-modal";
+import StudioManager from "./studio-manager";
 import { logout } from "@/lib/backend/dashboard-data";
 import LoadingSpinner from "../loading-spinner";
 import LogoutButton from "../logout-button";
@@ -85,12 +87,16 @@ export default function ScheduleCalendar({
   isAdmin,
   waitingConfirmations,
   unavailability,
+  studios,
+  studioError,
 }: {
   events: ScheduleEvent[];
   members: ScheduleMember[];
   isAdmin: boolean;
   waitingConfirmations: ScheduleEvent[];
   unavailability: ScheduleUnavailability[];
+  studios: Studio[];
+  studioError?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -111,6 +117,9 @@ export default function ScheduleCalendar({
   const [reminderSending, setReminderSending] = useState(false);
   const [editScope, setEditScope] = useState<"instance" | "series">("instance");
   const [selectedDate, setSelectedDate] = useState("");
+  const [eventType, setEventType] = useState<"practice" | "gig">("practice");
+  const [selectedStudioId, setSelectedStudioId] = useState("");
+  const [eventLocation, setEventLocation] = useState("");
   const [repeatWeeks, setRepeatWeeks] = useState("0");
   const [repeatIndefinitely, setRepeatIndefinitely] = useState(true);
   const [eventHasCost, setEventHasCost] = useState(false);
@@ -382,11 +391,14 @@ export default function ScheduleCalendar({
     setReminderSending(false);
   }
 
-  function openAddEvent() {
+  function openAddEvent(date = "") {
     if (!isAdmin) return;
     statusActionId.current += 1;
     setMessage("");
-    setSelectedDate("");
+    setSelectedDate(date);
+    setEventType("practice");
+    setSelectedStudioId("");
+    setEventLocation("");
     setEventHasCost(false);
     setNotifyMembers(true);
     setAddCostInput("");
@@ -458,7 +470,7 @@ export default function ScheduleCalendar({
             {isAdmin && (
               <button
                 type="button"
-                onClick={openAddEvent}
+                onClick={() => openAddEvent()}
                 className="rounded-xl bg-[#ff6b35] px-4 py-2.5 text-sm font-semibold text-white"
               >
                 Add event
@@ -492,8 +504,9 @@ export default function ScheduleCalendar({
             </section>
           )}
           <section className="mt-8 rounded-2xl border border-[#e8e1e9] bg-white p-3 shadow-sm sm:p-5">
-            <FullScheduleCalendar events={events} unavailability={unavailability} onEvent={(event) => setSelectedEvent(event)} onDate={(date) => { if (isAdmin) { statusActionId.current += 1; setMessage(""); setSelectedDate(date); setIsOpen(true); } }} onUnavailable={(names) => setMessage(`Unavailable: ${names.join(", ")}`)} />
+            <FullScheduleCalendar events={events} unavailability={unavailability} studioSlots={studios.flatMap((studio) => studio.slots)} onEvent={(event) => setSelectedEvent(event)} onDate={openAddEvent} />
           </section>
+          <StudioManager initialStudios={studios} isAdmin={isAdmin} loadError={studioError} />
           {message && <p className="mt-4 text-sm text-[#24734b]">{message}</p>}
         </div>
       </main>
@@ -608,7 +621,7 @@ export default function ScheduleCalendar({
             </div>
             <label className="block text-sm font-medium text-[#303942]">
               Type
-              <select name="type" className={`${fieldClass} mt-1.5`}>
+              <select name="type" value={eventType} onChange={(event) => setEventType(event.target.value as "practice" | "gig")} className={`${fieldClass} mt-1.5`}>
                 <option value="practice">Practice</option>
                 <option value="gig">Gig</option>
               </select>
@@ -738,11 +751,36 @@ export default function ScheduleCalendar({
                 )}
               </>
             )}
+            {eventType === "practice" && studios.length > 0 && (
+              <label className="block text-sm font-medium text-[#303942]">
+                Use a studio <span className="font-normal text-[#69727d]">(optional)</span>
+                <select
+                  value={selectedStudioId}
+                  onChange={(event) => {
+                    const studioId = event.target.value;
+                    const studio = studios.find((entry) => entry.id === studioId);
+                    setSelectedStudioId(studioId);
+                    setEventLocation(studio ? [studio.name, studio.location].filter(Boolean).join(" — ") : "");
+                  }}
+                  className={`${fieldClass} mt-1.5`}
+                >
+                  <option value="">Choose a studio</option>
+                  {studios.map((studio) => (
+                    <option key={studio.id} value={studio.id}>
+                      {studio.name}{studio.location ? ` — ${studio.location}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block text-xs font-normal text-[#69727d]">Selecting a studio fills in its location. You can edit the location below.</span>
+              </label>
+            )}
             <label className="block text-sm font-medium text-[#303942]">
               Location
               <input
                 name="location"
                 placeholder="Location"
+                value={eventLocation}
+                onChange={(event) => setEventLocation(event.target.value)}
                 className={`${fieldClass} mt-1.5`}
               />
             </label>

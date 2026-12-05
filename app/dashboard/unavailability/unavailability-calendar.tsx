@@ -134,7 +134,7 @@ export default function UnavailabilityCalendar({ initialEntries, members, isAdmi
 
   return <div className="mt-6 sm:mt-8">
     <div className="rounded-2xl border border-[#e8e1e9] bg-white p-3 shadow-sm sm:p-5">
-      <FullScheduleCalendar personalEntries={entries} onDate={(date) => { const day = date.slice(0, 10); setSelectedDate(day); setAllDayEndDate(day); setMessage(""); setOpen(true); }} onUnavailable={(details) => setMessage(details[0])} />
+      <FullScheduleCalendar personalEntries={entries} onDate={(date) => { const day = date.slice(0, 10); setSelectedDate(day); setAllDayEndDate(day); setMessage(""); setOpen(true); }} />
     </div>
     {message && <p className="mt-4 rounded-xl bg-[#fff4ed] px-4 py-3 text-sm text-[#a04420]">{message}</p>}
 

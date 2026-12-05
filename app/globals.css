@@ -51,6 +51,7 @@ html {
 }
 
 .full-calendar-wrapper {
+  position: relative;
   container-type: inline-size;
   --fc-border-color: #e8e1e9;
   --fc-button-bg-color: #ff6b35;
@@ -86,6 +87,11 @@ html {
   font-size: 0.85rem;
 }
 
+.full-calendar-wrapper .fc-daygrid-day:nth-child(even):not(.fc-day-today) .fc-daygrid-day-frame,
+.full-calendar-wrapper .fc-timegrid-col:nth-child(even):not(.fc-day-today) {
+  background: #f6f8fb;
+}
+
 .full-calendar-wrapper .fc-daygrid-day.fc-day-today .fc-daygrid-day-frame {
   background: #eaf3ff !important;
   box-shadow: inset 0 0 0 3px #3978c5 !important;
@@ -117,14 +123,188 @@ html {
   font-weight: 600;
 }
 
-/* A scheduled event highlights its whole date cell; the title stays as a
-   prominent clickable block, while unavailability entries remain separate. */
-.full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled .fc-daygrid-day-frame {
-  background: #fff8f3;
+.full-calendar-wrapper .fc-event.schedule-calendar-event {
+  border-width: 1px;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(124 45 18 / 15%);
 }
 
+.full-calendar-wrapper .fc-event.studio-availability-calendar-event {
+  border-color: #0e7490;
+  background: #cffafe;
+  color: #155e75;
+}
+
+.full-calendar-wrapper .fc-daygrid-event.studio-availability-calendar-event .fc-event-title,
+.full-calendar-wrapper .fc-daygrid-event.unavailability-calendar-event .fc-event-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full-calendar-wrapper .unavailability-calendar-event {
+  border-style: dashed;
+  border-width: 1px;
+}
+
+/* Event days use a strong green background; unavailability stays separate. */
+.full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled .fc-daygrid-day-frame,
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-confirmed .fc-daygrid-day-frame {
-  background: #eef9f2;
+  background: #bbf7d0;
+  box-shadow: inset 0 0 0 2px #16a34a;
+}
+
+.full-calendar-wrapper .fc-daygrid-day.studio-day-available:not(.fc-day-today) .fc-daygrid-day-frame {
+  background: #ecfeff;
+  box-shadow: inset 0 0 0 2px #0e7490;
+}
+
+.full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled:not(.fc-day-today) .fc-daygrid-day-frame,
+.full-calendar-wrapper .fc-daygrid-day.schedule-day-confirmed:not(.fc-day-today) .fc-daygrid-day-frame {
+  background: #bbf7d0;
+  box-shadow: inset 0 0 0 2px #16a34a;
+}
+
+.full-calendar-wrapper .fc-timegrid-col.schedule-day-scheduled:not(.fc-day-today),
+.full-calendar-wrapper .fc-timegrid-col.schedule-day-confirmed:not(.fc-day-today) {
+  background: #bbf7d0;
+  box-shadow: inset 0 0 0 2px #16a34a;
+}
+
+.full-calendar-wrapper .fc-timegrid-col.studio-day-available:not(.fc-day-today) {
+  background: #ecfeff;
+  box-shadow: inset 0 0 0 2px #0e7490;
+}
+
+.full-calendar-wrapper .fc-timegrid-col.schedule-day-scheduled.studio-day-available:not(.fc-day-today) {
+  background: #e8f5e9;
+  box-shadow: inset 0 0 0 2px #4caf50;
+}
+
+.calendar-availability-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+  color: #566270;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.calendar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.calendar-legend-toggle {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: #285f9e;
+}
+
+.calendar-legend-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+  border: 1px solid;
+  border-radius: 0.2rem;
+}
+
+.calendar-legend-event {
+  border-color: #16a34a;
+  background: #bbf7d0;
+}
+
+.calendar-legend-studio {
+  border-color: #0e7490;
+  background: #cffafe;
+}
+
+.calendar-legend-unavailable {
+  border-color: #7b8490;
+  border-style: dashed;
+  background: #f5f2ee;
+}
+
+.calendar-unavailability-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #285f9e;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  color: #17202a;
+  box-shadow: 0 8px 24px rgb(23 32 42 / 18%);
+  animation: fade-in 180ms ease-out;
+}
+
+.calendar-unavailability-toast strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.calendar-unavailability-toast p {
+  margin: 0.25rem 0 0;
+  color: #566270;
+  font-size: 0.85rem;
+}
+
+.calendar-unavailability-toast button {
+  flex: 0 0 auto;
+  padding: 0.2rem;
+  border: 0;
+  background: transparent;
+  color: #285f9e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.full-calendar-wrapper .fc-daygrid-more-link {
+  display: block;
+  margin: 0.2rem 0.35rem;
+  color: #285f9e;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .calendar-availability-legend {
+    gap: 0.45rem 0.75rem;
+    font-size: 0.72rem;
+  }
+
+  .calendar-legend-swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .calendar-unavailability-toast {
+    right: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  .full-calendar-wrapper .fc-daygrid-event.studio-availability-calendar-event,
+  .full-calendar-wrapper .fc-daygrid-event.unavailability-calendar-event {
+    margin: 0.1rem 0.12rem;
+    padding: 0.1rem 0.2rem;
+    font-size: 0.7rem;
+    line-height: 1rem;
+  }
 }
 
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled .schedule-calendar-event,
