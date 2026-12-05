@@ -411,7 +411,7 @@ export default function ScheduleCalendar({
           className="mt-10 flex flex-1 flex-col gap-1"
           aria-label="Dashboard navigation"
         >
-          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-[#a0a5aa]">
+          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-[#69727d]">
             Workspace
           </p>
           {navigation.map((item) => (
@@ -445,13 +445,13 @@ export default function ScheduleCalendar({
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-[#ff6b35]">
+              <p className="inline-flex rounded-full bg-[#fff1e9] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#a04420]">
                 Workspace
               </p>
-              <h1 className="mt-2 text-3xl font-semibold text-[#17202a]">
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#17202a]">
                 Schedule
               </h1>
-              <p className="mt-2 text-sm text-[#69727d]">
+              <p className="mt-2 text-base leading-6 text-[#566270]">
                 See your band&apos;s week at a glance.
               </p>
             </div>

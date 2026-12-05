@@ -28,7 +28,7 @@ export default function AccountForm({ name, phone }: { name: string; phone: stri
       <div className="max-w-xl space-y-5">
         <div>
           <label htmlFor="account-name" className="mb-2 block text-sm font-semibold text-[#303942]">Name</label>
-          <input id="account-name" name="name" autoComplete="name" required maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} className="h-12 w-full rounded-xl border border-[#d9d3ce] bg-white px-4 text-base text-[#17202a] outline-none transition placeholder:text-[#a0a5aa] focus:border-[#ff6b35] focus:ring-2 focus:ring-[#ff6b35]/20" />
+          <input id="account-name" name="name" autoComplete="name" required maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} className="h-12 w-full rounded-xl border border-[#d9d3ce] bg-white px-4 text-base text-[#17202a] outline-none transition placeholder:text-[#69727d] focus:border-[#ff6b35] focus:ring-2 focus:ring-[#ff6b35]/20" />
         </div>
         <div>
           <label htmlFor="account-phone" className="mb-2 block text-sm font-semibold text-[#303942]">Phone number</label>

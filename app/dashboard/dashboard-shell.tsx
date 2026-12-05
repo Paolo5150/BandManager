@@ -20,7 +20,7 @@ function Logo() {
         <span className="font-semibold tracking-tight text-[#17202a]">
           BandManager
         </span>
-        <span className="text-[10px] text-gray-400">
+        <span className="text-[10px] text-[#69727d]">
           {APP_VERSION}
         </span>
       </div>
@@ -36,7 +36,7 @@ export default function DashboardShell({ active, wide = false, children }: { act
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-[#e8e1e9] bg-white px-5 py-6 md:flex">
         <Logo />
         <nav className="mt-10 flex flex-1 flex-col gap-1" aria-label="Dashboard navigation">
-          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#a0a5aa]">Workspace</p>
+          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#69727d]">Workspace</p>
           {navigation.map((item) => (
             <NavigationLink key={item.href} href={item.href} active={item.label === active}>
               {item.label}

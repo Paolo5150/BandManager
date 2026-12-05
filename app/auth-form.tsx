@@ -109,7 +109,7 @@ export default function AuthForm({ inviteBandId: initialInviteBandId, invitedBan
           <div className="mb-6 rounded-2xl border border-[#f0d4c5] bg-[#fff8f3] px-4 py-3.5" role="status">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#e95a27]">Band invitation</p>
             <p className="mt-1 text-sm leading-5 text-[#69727d]">You&apos;ve been invited to join <strong className="font-semibold text-[#17202a]">{invitedBandName}</strong>.</p>
-            <p className="mt-1 text-xs text-[#8a929a]">Sign up or log in to accept the invitation.</p>
+            <p className="mt-1 text-xs text-[#69727d]">Sign up or log in to accept the invitation.</p>
           </div>
         )}
         {userId ? (
@@ -130,7 +130,7 @@ export default function AuthForm({ inviteBandId: initialInviteBandId, invitedBan
         </div>
         <div className="mb-7 grid grid-cols-2 rounded-xl bg-[#f5f2ee] p-1" role="tablist">
           {(["signup", "login"] as const).map((tab) => (
-            <button key={tab} type="button" onClick={() => switchMode(tab)} role="tab" aria-selected={mode === tab} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition ${mode === tab ? "bg-white text-[#17202a] shadow-sm" : "text-[#8a929a] hover:text-[#17202a]"}`}>
+            <button key={tab} type="button" onClick={() => switchMode(tab)} role="tab" aria-selected={mode === tab} className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition ${mode === tab ? "bg-white text-[#17202a] shadow-sm" : "text-[#69727d] hover:text-[#17202a]"}`}>
               {tab === "signup" ? "Sign up" : "Log in"}
             </button>
           ))}
@@ -144,7 +144,7 @@ export default function AuthForm({ inviteBandId: initialInviteBandId, invitedBan
         {message && <p className={`mt-5 rounded-xl px-4 py-3 text-sm leading-5 ${isError ? "bg-[#fff4ed] text-[#a04420]" : "bg-[#eefbf4] text-[#24734b]"}`} role="status">{message}</p>}
         </>}
       </div>
-      <p className="mt-6 text-center text-xs leading-5 text-[#8a929a]">By continuing, you agree to use BandManager to make great music together.</p>
+      <p className="mt-6 text-center text-xs leading-5 text-[#69727d]">By continuing, you agree to use BandManager to make great music together.</p>
     </section>
   );
 }

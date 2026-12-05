@@ -53,9 +53,9 @@ export default function SetEditor({ set, songs, onClose }: { set: BandSet; songs
               onDragStart={() => setDragIndex(index)}
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => move(index)}
-              className={`group flex cursor-grab items-center gap-1 rounded-lg border px-1 py-0.5 shadow-sm transition active:cursor-grabbing sm:gap-3 sm:rounded-2xl sm:px-3 sm:py-3 ${item.type === "break" ? "border-[#f0d4c5] bg-[#fff8f3]" : "border-[#e8e1e9] bg-white hover:border-[#ffb08e]"}`}
+              className={`group flex cursor-grab items-center gap-1 rounded-lg border px-1 py-0.5 shadow-sm transition active:cursor-grabbing sm:gap-3 sm:rounded-2xl sm:px-3 sm:py-3 ${item.type === "break" ? "border-[#f0d4c5] bg-[#fff8f3]" : "border-[#e8e1e9] bg-[#fcfbf9] hover:border-[#ffb08e] hover:bg-[#fff6f0]"}`}
             >
-              <span className="hidden text-lg text-[#a0a5aa] sm:inline" aria-hidden="true">:::</span>
+              <span className="hidden text-lg text-[#69727d] sm:inline" aria-hidden="true">:::</span>
               <div className="flex shrink-0 flex-col sm:hidden">
                 <button type="button" onClick={() => moveBy(index, -1)} disabled={index === 0} aria-label={`Move item ${index + 1} up`} className="flex h-6 w-8 items-center justify-center rounded-md text-[#69727d] hover:bg-[#f5f2ee] disabled:opacity-30"><ChevronUpIcon className="h-4 w-4" /></button>
                 <button type="button" onClick={() => moveBy(index, 1)} disabled={index === items.length - 1} aria-label={`Move item ${index + 1} down`} className="flex h-6 w-8 items-center justify-center rounded-md text-[#69727d] hover:bg-[#f5f2ee] disabled:opacity-30"><ChevronDownIcon className="h-4 w-4" /></button>

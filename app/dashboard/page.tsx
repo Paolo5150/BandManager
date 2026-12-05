@@ -14,21 +14,41 @@ export const instant = false;
 function EventCard({ event, label, canSendReminder = false }: { event: ScheduleEvent | null; label: string; canSendReminder?: boolean }) {
   return (
     <section className="min-w-0 rounded-2xl border border-[#e8e1e9] bg-white p-4 shadow-sm sm:p-5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-[#ff6b35]">{label}</p>
+      <p className="inline-flex rounded-full bg-[#fff1e9] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#a04420]">{label}</p>
       {event ? (
         <>
-          <h2 className="mt-2 break-words text-lg font-semibold text-[#17202a] sm:text-xl">{event.title}</h2>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div>
-              <dt className="font-medium text-[#303942]">When</dt>
-              <dd className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="text-xl font-bold leading-tight text-[#17202a] sm:text-2xl">{formatWeekday(event.starts_at)}, {formatDate(event.starts_at)}</span>
-                <span className="text-base font-semibold text-[#ff6b35]">{formatEventTime(event.starts_at)}</span>
-                <span className="text-xs text-[#69727d]">until {formatEventTime(event.ends_at)}</span>
+          <h2 className="mt-2 break-words text-xl font-bold tracking-tight text-[#17202a] sm:text-2xl">{event.title}</h2>
+          <dl className="mt-4 divide-y divide-[#e8e1d9] rounded-xl border border-[#e8e1d9] bg-[#fcfbf9] px-4 text-sm">
+            <div className="py-3">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#69727d]">When</dt>
+              <dd className="mt-2 grid gap-2 sm:grid-cols-2">
+                <div className="rounded-lg border border-[#e8e1d9] bg-white p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#69727d]">Date</p>
+                  <p className="mt-1 font-semibold text-[#17202a]">{formatWeekday(event.starts_at)}</p>
+                  <p className="text-sm text-[#566270]">{formatDate(event.starts_at)}</p>
+                </div>
+                <div className="rounded-lg border border-[#f0d4c5] bg-[#fff8f3] p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#a04420]">Time</p>
+                  <p className="mt-1 text-lg font-bold text-[#17202a]">{formatEventTime(event.starts_at)}</p>
+                  <p className="text-xs text-[#566270]">Until {formatEventTime(event.ends_at)}</p>
+                </div>
               </dd>
             </div>
-            {event.location && <div><dt className="font-medium text-[#303942]">Location</dt><dd className="break-words text-[#69727d]">{event.location}<OpenInMapsLink location={event.location} /></dd></div>}
-            {event.notes && <div><dt className="font-medium text-[#303942]">Notes</dt><dd className="whitespace-pre-wrap break-words text-[#69727d]">{event.notes}</dd></div>}
+            {event.location && (
+              <div className="py-3">
+                <dt className="text-[11px] font-bold uppercase tracking-wider text-[#69727d]">Location</dt>
+                <dd className="mt-1 flex items-start justify-between gap-2 font-medium leading-6 text-[#303942]">
+                  <span className="break-words">{event.location}</span>
+                  <OpenInMapsLink location={event.location} />
+                </dd>
+              </div>
+            )}
+            {event.notes && (
+              <div className="py-3">
+                <dt className="text-[11px] font-bold uppercase tracking-wider text-[#69727d]">Notes</dt>
+                <dd className="mt-1 whitespace-pre-wrap break-words leading-6 text-[#303942]">{event.notes}</dd>
+              </div>
+            )}
           </dl>
           {canSendReminder && <SendUpcomingReminderButton eventId={event.id} />}
         </>
