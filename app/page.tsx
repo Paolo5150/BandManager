@@ -7,15 +7,20 @@ export const instant = false;
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ bandId?: string }>;
+  searchParams: Promise<{ bandId?: string; authError?: string }>;
 }) {
   await connection();
-  const { bandId } = await searchParams;
+  const { bandId, authError } = await searchParams;
   const invitedBandName = await getInvitedBandName(bandId);
+  const initialErrorMessage = authError === "confirmation-failed"
+    ? "This confirmation link is invalid or expired. Please sign up again or log in."
+    : authError === "membership-check-failed"
+      ? "Your email is confirmed, but we could not check your band membership. Please log in and try again."
+      : undefined;
 
   return (
     <main className="flex min-h-screen flex-1 items-center justify-center px-5 py-10 sm:px-8">
-      <AuthForm inviteBandId={bandId} invitedBandName={invitedBandName ?? undefined} />
+      <AuthForm inviteBandId={bandId} invitedBandName={invitedBandName ?? undefined} initialErrorMessage={initialErrorMessage} />
     </main>
   );
 }

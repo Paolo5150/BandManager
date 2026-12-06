@@ -1,31 +1,36 @@
 "use server";
 
-import { saveSession } from "@/lib/backend/session";
-import { normalizePhoneNumber } from "@/lib/phone";
+import { isValidEmailAddress } from "@/lib/email";
+import { getRequestOrigin } from "@/lib/backend/request-origin";
 
 type SignupInput = {
   name: string;
-  phone: string;
+  email: string;
   password: string;
+  confirmPassword: string;
 };
 
 type SignupResult = {
   error?: string;
   userId?: string;
-  hasBand?: boolean;
   displayName?: string;
-  confirmed?: boolean;
+  email?: string;
 };
 
 export async function signup({
   name,
-  phone,
+  email,
   password,
+  confirmPassword,
 }: SignupInput): Promise<SignupResult> {
-  const normalizedPhone = normalizePhoneNumber(phone);
-  if (!normalizedPhone) {
-    return { error: "Enter a valid Australian mobile number, for example 0412 345 678." };
-  }
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!isValidEmailAddress(normalizedEmail)) return { error: "Enter a valid email address." };
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (password !== confirmPassword) return { error: "Passwords do not match." };
+  if (!name.trim()) return { error: "Enter your name." };
+
+  const origin = await getRequestOrigin();
+  if (!origin) return { error: "Unable to determine the current site address. Please try again." };
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -34,16 +39,17 @@ export async function signup({
     return { error: "Supabase is not configured on the server." };
   }
 
-  const response = await fetch(`${supabaseUrl}/auth/v1/signup`, {
+  const redirectTo = `${origin}/auth/confirm`;
+  const response = await fetch(`${supabaseUrl}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: "POST",
     headers: {
       apikey: publishableKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      phone: normalizedPhone,
+      email: normalizedEmail,
       password,
-      data: { name },
+      data: { name: name.trim() },
     }),
     cache: "no-store",
   });
@@ -63,33 +69,8 @@ export async function signup({
   }
 
   const body = (await response.json().catch(() => null)) as
-    | { id?: string; user?: { id?: string }; access_token?: string; refresh_token?: string }
+    | { id?: string; user?: { id?: string } }
     | null;
 
-  let userId = body?.user?.id ?? body?.id;
-
-  if (!userId && process.env.SUPABASE_SECRET_KEY) {
-    const usersResponse = await fetch(
-      `${supabaseUrl}/auth/v1/admin/users?per_page=1000`,
-      {
-        headers: {
-          apikey: process.env.SUPABASE_SECRET_KEY,
-          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-        },
-        cache: "no-store",
-      },
-    );
-    const usersBody = (await usersResponse.json().catch(() => null)) as
-      | { users?: { id: string; phone?: string }[] }
-      | null;
-    userId = usersBody?.users?.find((user) => user.phone === normalizedPhone)?.id;
-  }
-
-  if (!userId) {
-    return { error: "Account was created, but its Auth user ID could not be found." };
-  }
-
-  await saveSession(body?.access_token, body?.refresh_token);
-
-  return { userId, displayName: name, confirmed: true };
+  return { userId: body?.user?.id ?? body?.id, displayName: name.trim(), email: normalizedEmail };
 }

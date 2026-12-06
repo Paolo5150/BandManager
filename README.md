@@ -52,3 +52,14 @@ Set a strong `CRON_SECRET` in the application environment. A trusted scheduler c
 ```
 
 The endpoint requires `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY` to be configured on the server. Recipients must be confirmed members of the specified band. Requests can target at most 500 memberships; omit `url` to open `/dashboard` when a notification is clicked.
+
+## Email authentication setup
+
+Enable email confirmation in Supabase Auth and add the local and production callback URLs to the Auth redirect allow list (for example, `http://localhost:3000/auth/confirm`, `http://localhost:3000/auth/reset-password`, and the corresponding production URLs). The app builds callback URLs from the current request origin.
+
+Use token-hash links in the Supabase email templates so the app can establish its cookie-based session:
+
+- Confirmation: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`
+- Password recovery: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`
+
+Email-only members are created without a phone number, so `memberships.phone` must allow `NULL`.

@@ -12,8 +12,8 @@ export async function createBand(
   phone: string,
   existingBandId?: string,
 ): Promise<CreateBandResult> {
-  const normalizedPhone = normalizePhoneNumber(phone);
-  if (!normalizedPhone) {
+  const normalizedPhone = phone.trim() ? normalizePhoneNumber(phone) : null;
+  if (phone.trim() && !normalizedPhone) {
     return { error: "Enter a valid Australian mobile number, for example 0412 345 678." };
   }
 

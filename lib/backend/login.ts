@@ -1,6 +1,7 @@
 "use server";
 
 import { saveSession } from "@/lib/backend/session";
+import { isValidEmailAddress } from "@/lib/email";
 import { normalizePhoneNumber } from "@/lib/phone";
 
 type LoginResult = {
@@ -14,12 +15,17 @@ type LoginResult = {
 export async function login(
   formData: FormData,
 ): Promise<LoginResult> {
-  const phone = String(formData.get("phone") ?? "").trim();
+  const identifier = String(formData.get("identifier") ?? formData.get("phone") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const normalizedPhone = normalizePhoneNumber(phone);
-  if (!normalizedPhone) {
+  const isEmail = identifier.includes("@");
+  const normalizedPhone = isEmail ? null : normalizePhoneNumber(identifier);
+  if (isEmail && !isValidEmailAddress(identifier)) {
+    return { error: "Enter a valid email address." };
+  }
+  if (!isEmail && !normalizedPhone) {
     return { error: "Enter a valid Australian mobile number, for example 0412 345 678." };
   }
+  if (!password) return { error: "Enter your password." };
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -35,21 +41,23 @@ export async function login(
       apikey: publishableKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ phone: normalizedPhone, password }),
+    body: JSON.stringify(isEmail ? { email: identifier.toLowerCase(), password } : { phone: normalizedPhone, password }),
     cache: "no-store",
   });
 
   const authBody = (await authResponse.json().catch(() => null)) as
-    | { user?: { id?: string; user_metadata?: { name?: string } }; access_token?: string; refresh_token?: string; msg?: string; error_description?: string }
+    | { user?: { id?: string; user_metadata?: { name?: string } }; access_token?: string; refresh_token?: string; msg?: string; error_description?: string; error_code?: string; code?: string }
     | null;
 
   if (!authResponse.ok || !authBody?.user?.id) {
-    return {
-      error:
-        authBody?.msg ??
-        authBody?.error_description ??
-        "Unable to log in with those credentials.",
-    };
+    const authError = [authBody?.error_code, authBody?.code, authBody?.msg, authBody?.error_description]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    if (isEmail && (authError.includes("email_not_confirmed") || authError.includes("email not confirmed"))) {
+      return { error: "Please confirm your email first" };
+    }
+    return { error: "Invalid credentials" };
   }
 
   await saveSession(authBody.access_token, authBody.refresh_token);
