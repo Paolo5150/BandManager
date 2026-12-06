@@ -1,10 +1,10 @@
 "use server";
 
-import { getAccessToken } from "@/lib/backend/session";
 import { revalidatePath } from "next/cache";
 import { sydneyDateTime } from "@/lib/sydney-date-time";
 import { formatEventDateTime, getSydneyDateTimeParts } from "@/lib/date-format";
 import { sendMemberFinanceNotification, sendNotification } from "@/lib/notifications/send-notification";
+import { getBandContext } from "@/lib/backend/band-context";
 
 export type ScheduleMember = { id: string; name: string };
 export type ScheduleEvent = { id: string; series_id?: string | null; type: string; title: string; starts_at: string; ends_at: string; location?: string | null; notes?: string | null; cost_cents?: number | null; status?: string; added_by?: string | null; added_by_name?: string | null };
@@ -81,18 +81,7 @@ export async function saveEventMemberCharges(formData: FormData): Promise<{ erro
 }
 
 async function getContext() {
-  const token = await getAccessToken();
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  const publishable = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!token || !url || !key || !publishable) return null;
-  const auth = await fetch(`${url}/auth/v1/user`, { headers: { apikey: publishable, Authorization: `Bearer ${token}` }, cache: "no-store" });
-  const user = (await auth.json().catch(() => null)) as { id?: string } | null;
-  if (!auth.ok || !user?.id) return null;
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
-  const membership = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
-  const rows = (await membership.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
-  return rows?.[0]?.id && rows[0].band_id ? { url, headers, userId: user.id, membershipId: rows[0].id, bandId: rows[0].band_id, isAdmin: rows[0].role === "admin" } : null;
+  return getBandContext();
 }
 
 async function validateScheduleMembers(context: NonNullable<Awaited<ReturnType<typeof getContext>>>, membershipIds: string[]): Promise<string | null> {

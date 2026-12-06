@@ -59,10 +59,10 @@ function EventCard({ event, label, canSendReminder = false }: { event: ScheduleE
 
 export default async function DashboardPage() {
   await connection();
-  const [{ userName, bandName, isAdmin }, { next, nextGig }, scheduleAccess] = await Promise.all([getDashboardData(), getUpcomingOverviewEvents(), getScheduleAccess()]);
+  const [{ userName, bandName, bandId, isAdmin }, { next, nextGig }, scheduleAccess] = await Promise.all([getDashboardData(), getUpcomingOverviewEvents(), getScheduleAccess()]);
   return (
     <DashboardShell active="Overview" bandName={bandName}>
-      <PageHeader title={`Good to see you, ${userName}`} description="Here's what's coming up for your band." action={isAdmin ? <BandNameEditor initialName={bandName} /> : undefined} />
+      <PageHeader title={`Good to see you, ${userName}`} description="Here's what's coming up for your band." action={isAdmin ? <BandNameEditor key={bandId} initialName={bandName} /> : undefined} />
       <NotificationControls vapidPublicKey={process.env.VAPID_PUBLIC_KEY ?? ""} />
       <div className="mt-6 grid gap-4 sm:mt-8 md:grid-cols-2">
         <EventCard event={next} label="Next event" canSendReminder={scheduleAccess} />

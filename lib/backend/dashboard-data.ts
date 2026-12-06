@@ -1,11 +1,13 @@
 "use server";
 
 import { clearSession, getAccessToken } from "@/lib/backend/session";
+import { getBandContext } from "@/lib/backend/band-context";
 import { redirect } from "next/navigation";
 
 type DashboardData = {
   userName: string;
   bandName: string;
+  bandId: string;
   isAdmin: boolean;
 };
 
@@ -20,7 +22,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   const secretKey = process.env.SUPABASE_SECRET_KEY;
 
   if (!supabaseUrl || !secretKey) {
-    return { userName: "Band member", bandName: "Your band", isAdmin: false };
+    return { userName: "Band member", bandName: "Your band", bandId: "", isAdmin: false };
   }
   // Not signed in (or session expired): go to login, not "waiting for confirmation".
   if (!token) redirect("/");
@@ -37,33 +39,20 @@ export async function getDashboardData(): Promise<DashboardData> {
     | null;
   if (!authResponse.ok || !authUser?.id) redirect("/");
 
-  // Prefer a confirmed membership if the user has more than one.
-  const membershipResponse = await fetch(
-    `${supabaseUrl}/rest/v1/memberships?select=confirmed,role,bands(name)&user_id=eq.${encodeURIComponent(authUser.id)}&order=confirmed.desc.nullslast,created_at.asc,id.asc&limit=1`,
-    {
-      headers: {
-        apikey: secretKey,
-        Authorization: `Bearer ${secretKey}`,
-      },
-      cache: "no-store",
-    },
+  const context = await getBandContext();
+  if (!context) redirect("/pending-confirmation");
+  const bandResponse = await fetch(
+    `${context.url}/rest/v1/bands?select=name&id=eq.${encodeURIComponent(context.bandId)}&limit=1`,
+    { headers: context.headers, cache: "no-store" },
   );
-  if (!membershipResponse.ok) {
-    throw new Error("Unable to load your band membership.");
-  }
-
-  const memberships = (await membershipResponse.json().catch(() => null)) as
-    | { bands?: { name?: string } | null; confirmed?: boolean | string; role?: string }[]
-    | null;
-
-  const confirmed = memberships?.[0]?.confirmed === true || memberships?.[0]?.confirmed === "true";
-  if (!memberships?.[0] || !confirmed) {
-    redirect("/pending-confirmation");
-  }
+  if (!bandResponse.ok) throw new Error("Unable to load your band.");
+  const bands = (await bandResponse.json().catch(() => null)) as { name?: string }[] | null;
+  if (!bands?.[0]?.name) throw new Error("Unable to load your band.");
 
   return {
     userName: authUser?.user_metadata?.name || "Band member",
-    bandName: memberships?.[0]?.bands?.name || "Your band",
-    isAdmin: confirmed && memberships[0].role === "admin",
+    bandName: bands[0].name,
+    bandId: context.bandId,
+    isAdmin: context.isAdmin,
   };
 }
