@@ -7,6 +7,15 @@ import type { Song } from "@/lib/backend/songs";
 export type SetItem = { id: string; position: number; type: "song" | "break"; song_id?: string | null; break_minutes?: number | null; label?: string | null; song?: Song | null };
 export type BandSet = { id: string; name: string; notes?: string | null; created_at: string; last_modified?: string | null; modified_by?: string | null; modifier_name?: string | null; items: SetItem[]; duration_seconds: number };
 
+async function validateBandSongs(c: NonNullable<Awaited<ReturnType<typeof context>>>, songIds: string[]): Promise<string | null> {
+  const uniqueIds = [...new Set(songIds)];
+  if (!uniqueIds.length) return null;
+  const response = await fetch(`${c.url}/rest/v1/songs?select=id&band_id=eq.${encodeURIComponent(c.bandId)}&id=in.(${uniqueIds.map(encodeURIComponent).join(",")})`, { headers: c.headers, cache: "no-store" });
+  if (!response.ok) return "Unable to verify that the selected songs belong to your band.";
+  const songs = (await response.json().catch(() => [])) as { id: string }[];
+  return songs.length === uniqueIds.length ? null : "One or more selected songs are not in your band.";
+}
+
 export async function getSets(): Promise<BandSet[]> {
   const c = await context(); if (!c) return [];
   const setsResponse = await fetch(`${c.url}/rest/v1/sets?select=id,name,notes,created_at,last_modified,modified_by&band_id=eq.${encodeURIComponent(c.bandId)}&order=created_at.desc`, { headers: c.headers, cache: "no-store" });
@@ -42,7 +51,15 @@ export async function createSet(formData: FormData): Promise<{ error?: string }>
   const name = String(formData.get("name") ?? "").trim(); const notes = String(formData.get("notes") ?? "").trim() || null;
   if (!name) return { error: "Enter a set name." };
   const rawItems = String(formData.get("items") ?? "[]");
-  const items = JSON.parse(rawItems) as { type: "song" | "break"; song_id?: string; break_minutes?: number; label?: string }[];
+  let items: { type: "song" | "break"; song_id?: string; break_minutes?: number; label?: string }[];
+  try {
+    items = JSON.parse(rawItems) as typeof items;
+  } catch {
+    return { error: "The set order is invalid." };
+  }
+  if (!Array.isArray(items) || items.some((item) => item.type === "song" ? !item.song_id : item.type !== "break" || !Number.isInteger(item.break_minutes) || (item.break_minutes ?? 0) <= 0)) return { error: "Each set item must be a valid song or break." };
+  const songError = await validateBandSongs(c, items.filter((item) => item.type === "song").map((item) => item.song_id ?? ""));
+  if (songError) return { error: songError };
   const setResponse = await fetch(`${c.url}/rest/v1/sets`, { method: "POST", headers: { ...c.headers, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify({ band_id: c.bandId, name, notes, last_modified: new Date().toISOString(), modified_by: c.userId }), cache: "no-store" });
   const created = (await setResponse.json().catch(() => [])) as { id?: string }[];
   if (!setResponse.ok || !created[0]?.id) return { error: "Unable to create the set." };
@@ -63,6 +80,12 @@ export async function updateSetItems(formData: FormData): Promise<{ error?: stri
     return { error: "The set order is invalid." };
   }
   if (items.some((item) => item.type === "song" ? !item.song_id : item.type !== "break" || !Number.isInteger(item.break_minutes) || (item.break_minutes ?? 0) <= 0)) return { error: "Each set item must be a valid song or break." };
+  const setResponse = await fetch(`${c.url}/rest/v1/sets?select=id&id=eq.${encodeURIComponent(setId)}&band_id=eq.${encodeURIComponent(c.bandId)}&limit=1`, { headers: c.headers, cache: "no-store" });
+  const sets = (await setResponse.json().catch(() => [])) as { id?: string }[];
+  if (!setResponse.ok) return { error: "Unable to verify that the set belongs to your band." };
+  if (!sets[0]?.id) return { error: "That set was not found in your band." };
+  const songError = await validateBandSongs(c, items.filter((item) => item.type === "song").map((item) => item.song_id ?? ""));
+  if (songError) return { error: songError };
   const removed = await fetch(`${c.url}/rest/v1/set_items?set_id=eq.${encodeURIComponent(setId)}&band_id=eq.${encodeURIComponent(c.bandId)}`, { method: "DELETE", headers: c.headers, cache: "no-store" });
   if (!removed.ok) return { error: `Unable to remove the old set items. ${await removed.text().catch(() => "")}`.trim() };
   if (items.length) {

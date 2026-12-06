@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { getBandContext } from "@/lib/backend/band-context";
 
 export type BandMember = { id: string; userId: string; name: string; phone: string; role: string };
 export type PendingMember = BandMember;
@@ -18,10 +19,10 @@ export async function updateMemberRole(formData: FormData): Promise<void> {
   const user = (await userResponse.json().catch(() => null)) as { id?: string } | null;
   if (!user?.id) return;
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
-  const own = (await ownResponse.json().catch(() => null)) as { band_id?: string; role?: string }[] | null;
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
+  const own = (await ownResponse.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   if (!own?.[0]?.band_id || own[0].role !== "admin") return;
-  if (role === "member" && membershipId === own[0].band_id) return;
+  if (role === "member" && membershipId === own[0].id) return;
   await fetch(`${url}/rest/v1/memberships?id=eq.${encodeURIComponent(membershipId)}&band_id=eq.${encodeURIComponent(own[0].band_id)}&confirmed=eq.true`, { method: "PATCH", headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ role }), cache: "no-store" });
   revalidatePath("/dashboard/members");
 }
@@ -37,9 +38,9 @@ export async function confirmMember(formData: FormData): Promise<void> {
   const user = (await userResponse.json().catch(() => null)) as { id?: string } | null;
   if (!user?.id) return;
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=band_id,confirmed&user_id=eq.${encodeURIComponent(user.id)}&limit=1`, { headers, cache: "no-store" });
-  const own = (await ownResponse.json().catch(() => null)) as { band_id?: string; confirmed?: boolean }[] | null;
-  if (!own?.[0]?.band_id || own[0].confirmed === false) return;
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=band_id,confirmed,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
+  const own = (await ownResponse.json().catch(() => null)) as { band_id?: string; confirmed?: boolean; role?: string }[] | null;
+  if (!own?.[0]?.band_id || own[0].confirmed !== true || own[0].role !== "admin") return;
   await fetch(`${url}/rest/v1/memberships?id=eq.${encodeURIComponent(id)}&band_id=eq.${encodeURIComponent(own[0].band_id)}&confirmed=eq.false`, { method: "PATCH", headers: { ...headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ confirmed: true }), cache: "no-store" });
   revalidatePath("/dashboard/members");
 }
@@ -61,13 +62,13 @@ export async function declineMember(formData: FormData): Promise<void> {
 
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
   const ownResponse = await fetch(
-    `${url}/rest/v1/memberships?select=band_id,confirmed&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,
+    `${url}/rest/v1/memberships?select=band_id,confirmed,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`,
     { headers, cache: "no-store" },
   );
   const own = (await ownResponse.json().catch(() => null)) as
-    | { band_id?: string; confirmed?: boolean }[]
+    | { band_id?: string; confirmed?: boolean; role?: string }[]
     | null;
-  if (!own?.[0]?.band_id || own[0].confirmed === false) return;
+  if (!own?.[0]?.band_id || own[0].confirmed !== true || own[0].role !== "admin") return;
 
   const deleteResponse = await fetch(
     `${url}/rest/v1/memberships?id=eq.${encodeURIComponent(id)}&band_id=eq.${encodeURIComponent(own[0].band_id)}&confirmed=eq.false`,
@@ -77,12 +78,16 @@ export async function declineMember(formData: FormData): Promise<void> {
 }
 
 export async function removeMember(formData: FormData): Promise<void> {
+  const context = await getBandContext();
   const token = (await cookies()).get("band-manager-access-token")?.value;
   const supabaseUrl = process.env.SUPABASE_URL;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   const membershipId = String(formData.get("membershipId") ?? "");
 
-  if (!token || !supabaseUrl || !publishableKey || !membershipId) return;
+  if (!context?.isAdmin || !token || !supabaseUrl || !publishableKey || !membershipId) return;
+  const targetResponse = await fetch(`${context.url}/rest/v1/memberships?select=id&band_id=eq.${encodeURIComponent(context.bandId)}&id=eq.${encodeURIComponent(membershipId)}&confirmed=eq.true&limit=1`, { headers: context.headers, cache: "no-store" });
+  const targets = (await targetResponse.json().catch(() => [])) as { id?: string }[];
+  if (!targetResponse.ok || !targets[0]?.id) return;
 
   await fetch(`${supabaseUrl}/rest/v1/rpc/remove_band_member`, {
     method: "POST",
@@ -109,7 +114,7 @@ export async function getBandMembers(): Promise<{ bandId?: string; members: Band
   if (!authResponse.ok) return { members: [], pendingMembers: [], isAdmin: false };
   const currentUser = (await authResponse.json().catch(() => null)) as { id?: string } | null;
   if (!currentUser?.id) return { members: [], pendingMembers: [], isAdmin: false };
-  const ownMembershipResponse = await fetch(`${supabaseUrl}/rest/v1/memberships?select=band_id,role,confirmed&user_id=eq.${encodeURIComponent(currentUser.id)}&limit=1`, { headers, cache: "no-store" });
+  const ownMembershipResponse = await fetch(`${supabaseUrl}/rest/v1/memberships?select=band_id,role,confirmed&user_id=eq.${encodeURIComponent(currentUser.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const ownMemberships = (await ownMembershipResponse.json().catch(() => null)) as { band_id?: string; role?: string; confirmed?: boolean }[] | null;
   const bandId = ownMemberships?.[0]?.band_id;
   const isAdmin = ownMemberships?.[0]?.role === "admin";

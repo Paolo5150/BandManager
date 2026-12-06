@@ -20,7 +20,7 @@ export async function addFunds(formData: FormData): Promise<{ error?: string; no
   const user = (await auth.json().catch(() => null)) as { id?: string } | null;
   if (!auth.ok || !user?.id) return { error: "You must be signed in." };
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const own = (await ownResponse.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   if (!own?.[0]?.band_id || !["admin", "financial_admin"].includes(own[0].role ?? "")) return { error: "Only admins or financial admins can add funds." };
   const targetResponse = await fetch(`${url}/rest/v1/memberships?select=id,display_name&band_id=eq.${encodeURIComponent(own[0].band_id)}&id=eq.${encodeURIComponent(membershipId)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
@@ -52,7 +52,7 @@ export async function addBalanceAdjustment(formData: FormData): Promise<{ error?
   const user = (await auth.json().catch(() => null)) as { id?: string } | null;
   if (!auth.ok || !user?.id) return { error: "You must be signed in." };
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const own = (await ownResponse.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   if (!own?.[0]?.band_id || own[0].role !== "admin") return { error: "Only admins can adjust member balances." };
   const targetResponse = await fetch(`${url}/rest/v1/memberships?select=id,display_name&band_id=eq.${encodeURIComponent(own[0].band_id)}&id=eq.${encodeURIComponent(membershipId)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
@@ -82,7 +82,7 @@ export async function getMemberBalances(): Promise<{ balances: MemberBalance[]; 
   const user = (await authResponse.json().catch(() => null)) as { id?: string } | null;
   if (!authResponse.ok || !user?.id) return { balances: [], isAdmin: false };
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const own = (await ownResponse.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   if (!own?.[0]?.id || !own[0].band_id) return { balances: [], isAdmin: false };
   const isAdmin = own[0].role === "admin";
@@ -102,7 +102,7 @@ export async function getMemberTransactions(): Promise<LedgerTransaction[]> {
   const user = (await auth.json().catch(() => null)) as { id?: string } | null;
   if (!auth.ok || !user?.id) return [];
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const own = (await ownResponse.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   if (!own?.[0]?.id || !own[0].band_id) return [];
   const filter = own[0].role === "admin" ? `band_id=eq.${encodeURIComponent(own[0].band_id)}` : `band_id=eq.${encodeURIComponent(own[0].band_id)}&membership_id=eq.${encodeURIComponent(own[0].id)}`;
@@ -138,7 +138,7 @@ export async function getTransactionsForMembership(membershipId: string): Promis
   const user = (await auth.json().catch(() => null)) as { id?: string } | null;
   if (!auth.ok || !user?.id) return [];
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const ownResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const own = (await ownResponse.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   if (!own?.[0]?.id || !own[0].band_id) return [];
   const allowed = own[0].role === "admin" || own[0].id === membershipId;

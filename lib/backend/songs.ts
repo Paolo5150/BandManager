@@ -26,6 +26,10 @@ export async function saveSongRating(formData: FormData): Promise<{ error?: stri
   const score = Number(formData.get("score"));
   if (!context) return { error: "You must be a confirmed band member." };
   if (!songId || !Number.isInteger(score) || score < 1 || score > 5) return { error: "Choose a rating from 1 to 5 stars." };
+  const songResponse = await fetch(`${context.url}/rest/v1/songs?select=id&id=eq.${encodeURIComponent(songId)}&band_id=eq.${encodeURIComponent(context.bandId)}&limit=1`, { headers: context.headers, cache: "no-store" });
+  const songs = (await songResponse.json().catch(() => [])) as { id?: string }[];
+  if (!songResponse.ok) return { error: "Unable to verify that the song belongs to your band." };
+  if (!songs[0]?.id) return { error: "That song was not found in your band." };
   const response = await fetch(`${context.url}/rest/v1/song_ratings?on_conflict=song_id,membership_id`, { method: "POST", headers: { ...context.headers, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ band_id: context.bandId, song_id: songId, membership_id: context.membershipId, score }), cache: "no-store" });
   return response.ok ? {} : { error: "Unable to save your rating." };
 }

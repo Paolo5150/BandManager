@@ -83,7 +83,7 @@ export async function sendMemberFinanceNotification(input: {
   const user = (await authResponse.json().catch(() => null)) as { id?: string } | null;
   if (!authResponse.ok || !user?.id) throw new Error("Unable to verify the signed-in user.");
   const headers = { apikey: secret, Authorization: `Bearer ${secret}` };
-  const callerResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const callerResponse = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const callerRows = (await callerResponse.json().catch(() => [])) as { id: string; band_id: string; role: string }[];
   const caller = callerRows[0];
   if (!callerResponse.ok || !caller || !["admin", "financial_admin"].includes(caller.role)) throw new Error("Only admins or financial admins can notify balance recipients.");

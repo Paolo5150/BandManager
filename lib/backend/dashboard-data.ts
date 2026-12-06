@@ -39,7 +39,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   // Prefer a confirmed membership if the user has more than one.
   const membershipResponse = await fetch(
-    `${supabaseUrl}/rest/v1/memberships?select=confirmed,role,bands(name)&user_id=eq.${encodeURIComponent(authUser.id)}&order=confirmed.desc.nullslast,created_at.asc&limit=1`,
+    `${supabaseUrl}/rest/v1/memberships?select=confirmed,role,bands(name)&user_id=eq.${encodeURIComponent(authUser.id)}&order=confirmed.desc.nullslast,created_at.asc,id.asc&limit=1`,
     {
       headers: {
         apikey: secretKey,

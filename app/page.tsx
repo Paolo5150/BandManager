@@ -16,6 +16,8 @@ export default async function Home({
     ? "This confirmation link is invalid or expired. Please sign up again or log in."
     : authError === "membership-check-failed"
       ? "Your email is confirmed, but we could not check your band membership. Please log in and try again."
+      : authError === "invite-failed"
+        ? "This band invitation is invalid or unavailable. Please ask a band admin for a new link."
       : undefined;
 
   return (

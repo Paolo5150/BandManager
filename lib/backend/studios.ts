@@ -162,6 +162,11 @@ export async function addStudioSlot(formData: FormData): Promise<{ slot?: Studio
     return { error: "Choose whether this availability repeats weekly or is for a specific date." };
   }
 
+  const studioResponse = await fetch(`${context.url}/rest/v1/studios?select=id&id=eq.${encodeURIComponent(studioId)}&band_id=eq.${encodeURIComponent(context.bandId)}&limit=1`, { headers: context.headers, cache: "no-store" });
+  const studios = (await studioResponse.json().catch(() => [])) as { id?: string }[];
+  if (!studioResponse.ok) return { error: "Unable to verify that the studio belongs to your band." };
+  if (!studios[0]?.id) return { error: "That studio was not found in your band." };
+
   const roomName = String(formData.get("roomName") ?? "").trim() || null;
 
   let response: Response;

@@ -68,6 +68,7 @@ export default function AuthForm({
           email,
           password: String(formData.get("password") ?? ""),
           confirmPassword: String(formData.get("confirmPassword") ?? ""),
+          inviteBandId: inviteBandId || undefined,
         });
 
         if (result.error) {
@@ -78,13 +79,6 @@ export default function AuthForm({
 
         setSignupEmail(result.email ?? email);
         setSignupSubmitted(true);
-        if (inviteBandId && result.userId) {
-          const membershipResult = await createBand("", result.userId, name, "", inviteBandId);
-          if (membershipResult.error) {
-            setIsError(true);
-            setMessage(`Your account was created, but the invitation could not be accepted yet: ${membershipResult.error}`);
-          }
-        }
         return;
       }
 
@@ -140,7 +134,7 @@ export default function AuthForm({
         setMessage(result.error);
         setIsError(true);
       } else {
-        router.push("/dashboard");
+        router.push(inviteBandId ? "/pending-confirmation" : "/dashboard");
       }
     } catch {
       setMessage("Something went wrong while creating your band.");
@@ -190,11 +184,11 @@ export default function AuthForm({
         ) : userId ? (
           <>
             <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#ff6b35]">One last step</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#17202a]">Create your band</h1>
-            <p className="mt-2 text-sm leading-6 text-[#69727d]">Give your band a name to get started.</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-[#17202a]">{inviteBandId ? "Accept your invitation" : "Create your band"}</h1>
+            <p className="mt-2 text-sm leading-6 text-[#69727d]">{inviteBandId ? `Join ${invitedBandName || "your invited band"} to get started.` : "Give your band a name to get started."}</p>
             <form onSubmit={(event) => void handleBandSubmit(event)} className="mt-7 space-y-5">
-              <label className="block text-sm font-medium text-[#303942]">Band name<input value={bandName} onChange={(event) => setBandName(event.target.value)} type="text" placeholder="The Midnight Signals" required className="mt-2 h-12 w-full rounded-xl border border-[#ddd8d1] bg-[#fcfbf9] px-4 text-[#17202a] outline-none focus:border-[#ff6b35] focus:ring-4 focus:ring-orange-100" /></label>
-              <button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-xl bg-[#ff6b35] text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? <LoadingSpinner label="Creating band..." /> : "Create band"}</button>
+              {!inviteBandId && <label className="block text-sm font-medium text-[#303942]">Band name<input value={bandName} onChange={(event) => setBandName(event.target.value)} type="text" placeholder="The Midnight Signals" required className="mt-2 h-12 w-full rounded-xl border border-[#ddd8d1] bg-[#fcfbf9] px-4 text-[#17202a] outline-none focus:border-[#ff6b35] focus:ring-4 focus:ring-orange-100" /></label>}
+              <button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-xl bg-[#ff6b35] text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? <LoadingSpinner label={inviteBandId ? "Accepting invitation..." : "Creating band..."} /> : inviteBandId ? "Accept invitation" : "Create band"}</button>
             </form>
             {message && <p className={`mt-5 rounded-xl px-4 py-3 text-sm leading-5 ${isError ? "bg-[#fff4ed] text-[#a04420]" : "bg-[#eefbf4] text-[#24734b]"}`} role="status">{message}</p>}
           </>

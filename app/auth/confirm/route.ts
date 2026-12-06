@@ -4,7 +4,7 @@ import { ACCESS_COOKIE, cookieOptions, REFRESH_COOKIE } from "@/lib/backend/auth
 type VerificationResponse = {
   access_token?: string;
   refresh_token?: string;
-  user?: { id?: string };
+  user?: { id?: string; user_metadata?: { name?: string } };
 };
 
 function redirectWithSession(request: NextRequest, path: string, session?: VerificationResponse) {
@@ -45,10 +45,75 @@ export async function GET(request: NextRequest) {
   const secretKey = process.env.SUPABASE_SECRET_KEY;
   if (!secretKey) return redirectWithSession(request, "/?authError=membership-check-failed", session);
 
+  const inviteBandId = requestUrl.searchParams.get("bandId");
+  if (inviteBandId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inviteBandId)) {
+      return redirectWithSession(request, "/?authError=invite-failed", session);
+    }
+
+    let bandResponse: Response;
+    try {
+      bandResponse = await fetch(
+        `${url}/rest/v1/bands?select=id&id=eq.${encodeURIComponent(inviteBandId)}&limit=1`,
+        { headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}` }, cache: "no-store" },
+      );
+    } catch {
+      return redirectWithSession(request, `/onboarding?bandId=${encodeURIComponent(inviteBandId)}&inviteError=retry`, session);
+    }
+    const bands = (await bandResponse.json().catch(() => [])) as { id?: string }[];
+    if (!bandResponse.ok || bands[0]?.id !== inviteBandId) {
+      return redirectWithSession(request, "/?authError=invite-failed", session);
+    }
+
+    let existingMembershipResponse: Response;
+    try {
+      existingMembershipResponse = await fetch(
+        `${url}/rest/v1/memberships?select=id&user_id=eq.${encodeURIComponent(session.user.id)}&band_id=eq.${encodeURIComponent(inviteBandId)}&limit=1`,
+        { headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}` }, cache: "no-store" },
+      );
+    } catch {
+      return redirectWithSession(request, `/onboarding?bandId=${encodeURIComponent(inviteBandId)}&inviteError=retry`, session);
+    }
+    const existingMemberships = (await existingMembershipResponse.json().catch(() => [])) as { id?: string }[];
+    if (!existingMembershipResponse.ok) {
+      return redirectWithSession(request, `/onboarding?bandId=${encodeURIComponent(inviteBandId)}&inviteError=retry`, session);
+    }
+
+    if (!existingMemberships[0]?.id) {
+      let createMembershipResponse: Response;
+      try {
+        createMembershipResponse = await fetch(`${url}/rest/v1/memberships`, {
+          method: "POST",
+          headers: {
+            apikey: secretKey,
+            Authorization: `Bearer ${secretKey}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({
+            user_id: session.user.id,
+            band_id: inviteBandId,
+            role: "member",
+            display_name: session.user.user_metadata?.name?.trim() || null,
+            phone: null,
+            confirmed: false,
+          }),
+          cache: "no-store",
+        });
+      } catch {
+        return redirectWithSession(request, `/onboarding?bandId=${encodeURIComponent(inviteBandId)}&inviteError=retry`, session);
+      }
+
+      if (!createMembershipResponse.ok) {
+        return redirectWithSession(request, `/onboarding?bandId=${encodeURIComponent(inviteBandId)}&inviteError=retry`, session);
+      }
+    }
+  }
+
   let membershipResponse: Response;
   try {
     membershipResponse = await fetch(
-      `${url}/rest/v1/memberships?select=id,confirmed&user_id=eq.${encodeURIComponent(session.user.id)}&order=confirmed.desc.nullslast&limit=1`,
+      `${url}/rest/v1/memberships?select=id,confirmed&user_id=eq.${encodeURIComponent(session.user.id)}&order=confirmed.desc.nullslast,created_at.asc,id.asc&limit=1`,
       { headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}` }, cache: "no-store" },
     );
   } catch {

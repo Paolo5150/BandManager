@@ -2,6 +2,7 @@
 
 import { normalizePhoneNumber } from "@/lib/phone";
 import { sendInvitationApprovalReminder } from "@/lib/notifications/send-notification";
+import { getAccessToken } from "@/lib/backend/session";
 
 type CreateBandResult = { error?: string; bandId?: string };
 
@@ -19,9 +20,20 @@ export async function createBand(
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const accessToken = await getAccessToken();
 
-  if (!supabaseUrl || !secretKey) {
+  if (!supabaseUrl || !secretKey || !publishableKey) {
     return { error: "Supabase is not configured on the server." };
+  }
+  if (!accessToken) return { error: "Your session has expired. Please sign in again." };
+  const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: publishableKey, Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+  });
+  const authUser = (await authResponse.json().catch(() => null)) as { id?: string } | null;
+  if (!authResponse.ok || authUser?.id !== userId) {
+    return { error: "Your session has expired. Please sign in again." };
   }
 
   const headers = {

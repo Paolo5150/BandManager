@@ -8,12 +8,11 @@ type SignupInput = {
   email: string;
   password: string;
   confirmPassword: string;
+  inviteBandId?: string;
 };
 
 type SignupResult = {
   error?: string;
-  userId?: string;
-  displayName?: string;
   email?: string;
 };
 
@@ -22,12 +21,16 @@ export async function signup({
   email,
   password,
   confirmPassword,
+  inviteBandId,
 }: SignupInput): Promise<SignupResult> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!isValidEmailAddress(normalizedEmail)) return { error: "Enter a valid email address." };
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
   if (password !== confirmPassword) return { error: "Passwords do not match." };
   if (!name.trim()) return { error: "Enter your name." };
+  if (inviteBandId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inviteBandId)) {
+    return { error: "This band invitation is invalid." };
+  }
 
   const origin = await getRequestOrigin();
   if (!origin) return { error: "Unable to determine the current site address. Please try again." };
@@ -39,7 +42,7 @@ export async function signup({
     return { error: "Supabase is not configured on the server." };
   }
 
-  const redirectTo = `${origin}/auth/confirm`;
+  const redirectTo = `${origin}/auth/confirm?flow=signup${inviteBandId ? `&bandId=${encodeURIComponent(inviteBandId)}` : ""}`;
   const response = await fetch(`${supabaseUrl}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: "POST",
     headers: {
@@ -68,9 +71,5 @@ export async function signup({
     };
   }
 
-  const body = (await response.json().catch(() => null)) as
-    | { id?: string; user?: { id?: string } }
-    | null;
-
-  return { userId: body?.user?.id ?? body?.id, displayName: name.trim(), email: normalizedEmail };
+  return { email: normalizedEmail };
 }

@@ -59,7 +59,7 @@ Enable email confirmation in Supabase Auth and add the local and production call
 
 Use token-hash links in the Supabase email templates so the app can establish its cookie-based session:
 
-- Confirmation: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`
+- Confirmation: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`
 - Password recovery: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`
 
 Email-only members are created without a phone number, so `memberships.phone` must allow `NULL`.

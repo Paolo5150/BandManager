@@ -18,7 +18,7 @@ async function context() {
   const user = (await auth.json().catch(() => null)) as { id?: string } | null;
   if (!auth.ok || !user?.id) return null;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
-  const membership = await fetch(`${url}/rest/v1/memberships?select=id,band_id&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const membership = await fetch(`${url}/rest/v1/memberships?select=id,band_id&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const rows = (await membership.json().catch(() => [])) as { id?: string; band_id?: string }[];
   if (!rows[0]?.id || !rows[0].band_id) return null;
   const roleResponse = await fetch(`${url}/rest/v1/memberships?select=role&id=eq.${encodeURIComponent(rows[0].id)}&limit=1`, { headers, cache: "no-store" });
@@ -42,7 +42,7 @@ export async function getUnavailabilityAccess(): Promise<UnavailabilityAccess | 
 export async function getUnavailability(): Promise<Unavailability[]> {
   const c = await context();
   if (!c) return [];
-  const response = await fetch(`${c.url}/rest/v1/unavailability?select=id,membership_id,start_date,end_date,memberships(display_name)&memberships.band_id=eq.${encodeURIComponent(c.bandId)}&order=start_date.asc`, { headers: c.headers, cache: "no-store" });
+  const response = await fetch(`${c.url}/rest/v1/unavailability?select=id,membership_id,start_date,end_date,memberships!inner(display_name)&memberships.band_id=eq.${encodeURIComponent(c.bandId)}&order=start_date.asc`, { headers: c.headers, cache: "no-store" });
   const rows = (await response.json().catch(() => [])) as { id: string; membership_id: string; start_date: string; end_date: string; memberships?: { display_name?: string | null } | null }[];
   return response.ok ? rows.map((row) => ({ id: row.id, membership_id: row.membership_id, start_date: row.start_date, end_date: row.end_date, member_name: row.memberships?.display_name || "Band member" })) : [];
 }
@@ -83,7 +83,7 @@ export async function deleteUnavailability(formData: FormData): Promise<{ error?
   const c = await context();
   const id = String(formData.get("id") ?? "");
   if (!c || !id) return { error: "Unavailability not found." };
-  const targetResponse = await fetch(`${c.url}/rest/v1/unavailability?select=membership_id&id=eq.${encodeURIComponent(id)}&limit=1`, { headers: c.headers, cache: "no-store" });
+  const targetResponse = await fetch(`${c.url}/rest/v1/unavailability?select=membership_id,memberships!inner(id)&id=eq.${encodeURIComponent(id)}&memberships.band_id=eq.${encodeURIComponent(c.bandId)}&limit=1`, { headers: c.headers, cache: "no-store" });
   const target = (await targetResponse.json().catch(() => [])) as { membership_id?: string }[];
   if (!targetResponse.ok || !target[0]?.membership_id) return { error: "Unavailability not found." };
   if (!c.isAdmin && target[0].membership_id !== c.membershipId) return { error: "You can only remove your own unavailability." };

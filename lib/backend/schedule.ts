@@ -67,6 +67,8 @@ export async function saveEventMemberCharges(formData: FormData): Promise<{ erro
     .filter(([key]) => key.startsWith("charge_"))
     .map(([key, value]) => ({ membership_id: key.slice(7), amount_cents: Math.round(Math.max(0, Number(value) || 0) * 100) }))
     .filter((row) => row.amount_cents > 0);
+  const memberError = await validateScheduleMembers(context, rows.map((row) => row.membership_id));
+  if (memberError) return { error: memberError };
   const removed = await fetch(`${context.url}/rest/v1/event_charges?event_id=in.(${eventIds})&${band}`, { method: "DELETE", headers: context.headers, cache: "no-store" });
   if (!removed.ok) return { error: "Unable to update event charges." };
   if (rows.length) {
@@ -88,9 +90,18 @@ async function getContext() {
   const user = (await auth.json().catch(() => null)) as { id?: string } | null;
   if (!auth.ok || !user?.id) return null;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
-  const membership = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&limit=1`, { headers, cache: "no-store" });
+  const membership = await fetch(`${url}/rest/v1/memberships?select=id,band_id,role&user_id=eq.${encodeURIComponent(user.id)}&confirmed=eq.true&order=created_at.asc,id.asc&limit=1`, { headers, cache: "no-store" });
   const rows = (await membership.json().catch(() => null)) as { id?: string; band_id?: string; role?: string }[] | null;
   return rows?.[0]?.id && rows[0].band_id ? { url, headers, userId: user.id, membershipId: rows[0].id, bandId: rows[0].band_id, isAdmin: rows[0].role === "admin" } : null;
+}
+
+async function validateScheduleMembers(context: NonNullable<Awaited<ReturnType<typeof getContext>>>, membershipIds: string[]): Promise<string | null> {
+  const uniqueIds = [...new Set(membershipIds)];
+  if (!uniqueIds.length) return null;
+  const response = await fetch(`${context.url}/rest/v1/memberships?select=id&band_id=eq.${encodeURIComponent(context.bandId)}&confirmed=eq.true&id=in.(${uniqueIds.map(encodeURIComponent).join(",")})`, { headers: context.headers, cache: "no-store" });
+  if (!response.ok) return "Unable to verify that the selected members belong to your band.";
+  const memberships = (await response.json().catch(() => [])) as { id: string }[];
+  return memberships.length === uniqueIds.length ? null : "One or more selected members are not in your band.";
 }
 
 export async function getScheduleEvents(): Promise<ScheduleEvent[]> {
@@ -423,6 +434,8 @@ export async function createScheduleEvent(formData: FormData): Promise<{ error?:
   const costCents = hasCost ? Math.round(Math.max(0, Number(formData.get("costCents") ?? "0") || 0) * 100) : 0;
   const chargeRows = hasCost ? Array.from(formData.entries()).filter(([key]) => key.startsWith("charge_")).map(([key, value]) => ({ membership_id: key.slice(7), amount_cents: Math.round(Math.max(0, Number(value) || 0) * 100) })) : [];
   if (hasCost && chargeRows.reduce((sum, row) => sum + row.amount_cents, 0) !== costCents) return { error: "Member charges must add up exactly to the event cost." };
+  const memberError = await validateScheduleMembers(context, chargeRows.map((row) => row.membership_id));
+  if (memberError) return { error: memberError };
   const headers = { ...context.headers, "Content-Type": "application/json", Prefer: "return=representation" };
   let seriesId: string | null = null;
   if ([1, 2, 3].includes(repeatWeeks)) {
