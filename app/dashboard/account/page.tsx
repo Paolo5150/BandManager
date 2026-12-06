@@ -12,7 +12,7 @@ export default async function AccountPage() {
   const account = await getAccountDetails();
   return (
     <DashboardShell active="Account">
-      <PageHeader eyebrow="Your profile" title="Account" description="Manage the personal details on your account.">
+      <PageHeader title="Account" description="Manage the personal details on your account.">
         <div className="mt-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff1e9] text-[#e95a27] sm:mt-5 sm:h-14 sm:w-14">
           <AccountIcon className="h-7 w-7" />
         </div>

@@ -12,7 +12,7 @@ export default async function FinancePage() {
   const { balances, isAdmin } = await getMemberBalances();
   return (
     <DashboardShell active="Finance">
-      <PageHeader eyebrow="Finance" title={isAdmin ? "Member balances" : "Your balance"} description={isAdmin ? "Balances for every confirmed member." : "Your current balance."} />
+      <PageHeader title={isAdmin ? "Member balances" : "Your balance"} description={isAdmin ? "Balances for every confirmed member." : "Your current balance."} />
       <div className="mt-6 sm:mt-8">{isAdmin ? <AdminBalancesList balances={balances} /> : <YourBalance balance={balances[0]} />}</div>
     </DashboardShell>
   );

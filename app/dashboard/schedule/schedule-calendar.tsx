@@ -411,10 +411,7 @@ export default function ScheduleCalendar({
       <div className="mx-auto min-w-0 max-w-6xl">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="inline-flex rounded-full bg-[#fff1e9] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#a04420]">
-                Workspace
-              </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#17202a]">
+              <h1 className="text-3xl font-bold tracking-tight text-[#17202a]">
                 Schedule
               </h1>
               <p className="mt-2 text-base leading-6 text-[#566270]">

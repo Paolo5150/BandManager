@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 type DashboardData = {
   userName: string;
   bandName: string;
+  isAdmin: boolean;
 };
 
 export async function logout(): Promise<void> {
@@ -19,7 +20,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   const secretKey = process.env.SUPABASE_SECRET_KEY;
 
   if (!supabaseUrl || !secretKey) {
-    return { userName: "Band member", bandName: "Your band" };
+    return { userName: "Band member", bandName: "Your band", isAdmin: false };
   }
   // Not signed in (or session expired): go to login, not "waiting for confirmation".
   if (!token) redirect("/");
@@ -38,7 +39,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   // Prefer a confirmed membership if the user has more than one.
   const membershipResponse = await fetch(
-    `${supabaseUrl}/rest/v1/memberships?select=confirmed,bands(name)&user_id=eq.${encodeURIComponent(authUser.id)}&order=confirmed.desc.nullslast&limit=1`,
+    `${supabaseUrl}/rest/v1/memberships?select=confirmed,role,bands(name)&user_id=eq.${encodeURIComponent(authUser.id)}&order=confirmed.desc.nullslast,created_at.asc&limit=1`,
     {
       headers: {
         apikey: secretKey,
@@ -52,7 +53,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   }
 
   const memberships = (await membershipResponse.json().catch(() => null)) as
-    | { bands?: { name?: string } | null; confirmed?: boolean | string }[]
+    | { bands?: { name?: string } | null; confirmed?: boolean | string; role?: string }[]
     | null;
 
   const confirmed = memberships?.[0]?.confirmed === true || memberships?.[0]?.confirmed === "true";
@@ -63,5 +64,6 @@ export async function getDashboardData(): Promise<DashboardData> {
   return {
     userName: authUser?.user_metadata?.name || "Band member",
     bandName: memberships?.[0]?.bands?.name || "Your band",
+    isAdmin: confirmed && memberships[0].role === "admin",
   };
 }

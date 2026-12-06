@@ -1,13 +1,13 @@
 import { connection } from "next/server";
 import { getDashboardData } from "@/lib/backend/dashboard-data";
-import { getUpcomingOverviewEvents, type ScheduleEvent } from "@/lib/backend/schedule";
+import { getScheduleAccess, getUpcomingOverviewEvents, type ScheduleEvent } from "@/lib/backend/schedule";
 import DashboardShell from "./dashboard-shell";
 import PageHeader from "./page-header";
 import NotificationControls from "./notification-controls";
-import { getScheduleAccess } from "@/lib/backend/schedule";
 import SendUpcomingReminderButton from "./send-upcoming-reminder-button";
 import OpenInMapsLink from "./open-in-maps-link";
 import { formatDate, formatEventTime, formatWeekday } from "@/lib/date-format";
+import BandNameEditor from "./band-name-editor";
 
 export const instant = false;
 
@@ -59,13 +59,13 @@ function EventCard({ event, label, canSendReminder = false }: { event: ScheduleE
 
 export default async function DashboardPage() {
   await connection();
-  const [{ userName, bandName }, { next, nextGig }, isAdmin] = await Promise.all([getDashboardData(), getUpcomingOverviewEvents(), getScheduleAccess()]);
+  const [{ userName, bandName, isAdmin }, { next, nextGig }, scheduleAccess] = await Promise.all([getDashboardData(), getUpcomingOverviewEvents(), getScheduleAccess()]);
   return (
     <DashboardShell active="Overview">
-      <PageHeader eyebrow={bandName} title={`Good to see you, ${userName}`} description="Here's what's coming up for your band." />
+      <PageHeader title={`Good to see you, ${userName}`} description="Here's what's coming up for your band." action={isAdmin ? <BandNameEditor initialName={bandName} /> : undefined} />
       <NotificationControls vapidPublicKey={process.env.VAPID_PUBLIC_KEY ?? ""} />
       <div className="mt-6 grid gap-4 sm:mt-8 md:grid-cols-2">
-        <EventCard event={next} label="Next event" canSendReminder={isAdmin} />
+        <EventCard event={next} label="Next event" canSendReminder={scheduleAccess} />
         <EventCard event={nextGig} label="Next gig" />
       </div>
     </DashboardShell>

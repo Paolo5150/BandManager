@@ -14,7 +14,7 @@ export default async function MembersPage() {
   const { members, bandId, isAdmin, pendingMembers } = await getBandMembers();
   return (
     <DashboardShell active="Members">
-      <PageHeader eyebrow="Band" title="Members" description="Everyone in your band." action={<InviteModal bandId={bandId} />} />
+      <PageHeader title="Members" description="Everyone in your band." action={<InviteModal bandId={bandId} />} />
 
       {isAdmin && pendingMembers.length > 0 && (
         <section className="mt-6 rounded-2xl border border-[#f0d4c5] bg-[#fff8f3] p-4 sm:mt-8 sm:p-5">
