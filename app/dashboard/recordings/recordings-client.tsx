@@ -7,6 +7,15 @@ import type { Song } from "@/lib/backend/songs";
 import LoadingSpinner from "../loading-spinner";
 import { TrashIcon } from "../icons";
 
+const MAX_STORAGE_BYTES = 1_000_000_000;
+
+function formatStorageBytes(bytes: number) {
+  if (bytes < 1000) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1000)) - 1, units.length - 1);
+  return `${(bytes / 1000 ** (unitIndex + 1)).toLocaleString("en-AU", { maximumFractionDigits: 1 })} ${units[unitIndex]}`;
+}
+
 function RecordingPlayer({ url, title, filename }: { url: string; title: string; filename: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -30,7 +39,7 @@ function RecordingPlayer({ url, title, filename }: { url: string; title: string;
   return <div className="flex flex-wrap items-center gap-2"><audio ref={audioRef} src={url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setPlayError("Unable to load this recording. Reload the page to refresh its audio link."); }} className="hidden" /><button type="button" onClick={() => void toggle()} aria-label={`${playing ? "Pause" : "Play"} ${title}`} title={playing ? "Pause" : "Play"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#fff1e9] text-[#a04420] hover:bg-[#ffe4d8]"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">{playing ? <path d="M7 5h4v14H7zM15 5v14h4V5z" /> : <path d="M7 4.5v15l12-7.5z" />}</svg></button><button type="button" onClick={stop} aria-label={`Stop and restart ${title}`} title="Stop and restart" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ddd8d1] bg-white text-[#303942] hover:bg-[#f8f5f1]"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1" /></svg></button><a href={url} download={filename} aria-label={`Download ${title}`} title="Download MP3" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ddd8d1] bg-white text-[#303942] hover:bg-[#f8f5f1]"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5M12 15V3" /></svg></a>{playError && <span role="alert" className="basis-full text-xs text-[#a04420]">{playError}</span>}</div>;
 }
 
-export default function RecordingsClient({ songs, initialRecordings }: { songs: Song[]; initialRecordings: SongRecording[] }) {
+export default function RecordingsClient({ songs, initialRecordings, storageUsageBytes }: { songs: Song[]; initialRecordings: SongRecording[]; storageUsageBytes: number | null }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -67,7 +76,20 @@ export default function RecordingsClient({ songs, initialRecordings }: { songs: 
     }
   }
 
+  const storageUsagePercent = storageUsageBytes === null ? null : Math.min(storageUsageBytes / MAX_STORAGE_BYTES * 100, 100);
+
   return <div className="mt-6 sm:mt-8">
+    <section aria-label="Band storage usage" className="mb-5 rounded-2xl border border-[#e8e1e9] bg-white p-4 shadow-sm">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-[#17202a]">Band storage</h2>
+        {storageUsageBytes === null
+          ? <p role="status" className="text-sm text-[#69727d]">Storage usage unavailable. Try reloading the page.</p>
+          : <p className="text-sm text-[#303942]">{formatStorageBytes(storageUsageBytes)} of 1 GB used</p>}
+      </div>
+      {storageUsagePercent !== null && storageUsageBytes !== null && <div role="progressbar" aria-label="Band storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(storageUsagePercent)} aria-valuetext={`${formatStorageBytes(storageUsageBytes)} of 1 GB used`} className="h-2 overflow-hidden rounded-full bg-[#f0ece7]">
+        <div className="h-full rounded-full bg-[#ff6b35]" style={{ width: `${storageUsagePercent}%` }} />
+      </div>}
+    </section>
     <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-[#17202a]">Recordings</h2><p className="text-sm text-[#69727d]">{initialRecordings.length} recording{initialRecordings.length === 1 ? "" : "s"}</p></div><button type="button" onClick={() => { setMessage(""); setOpen(true); }} disabled={!songs.length} aria-describedby={!songs.length ? "recording-no-songs" : undefined} aria-label="Add recording" title={songs.length ? "Add recording" : "Add a song to your songlist first"} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#ff6b35] text-3xl font-light leading-none text-white shadow-sm hover:bg-[#e95a27] disabled:cursor-not-allowed disabled:opacity-50">+</button></div>
     {!songs.length && <p id="recording-no-songs" className="mb-4 text-sm text-[#69727d]">Add a song to your <Link href="/dashboard/songlist" className="font-semibold text-[#a04420] underline underline-offset-2">songlist</Link> before uploading a recording.</p>}
     {!initialRecordings.length ? <div className="rounded-2xl border border-dashed border-[#d9d1c1] bg-white px-5 py-10 text-center text-sm text-[#69727d]">No recordings uploaded yet.</div> : <div className="space-y-3">{initialRecordings.map((recording) => {

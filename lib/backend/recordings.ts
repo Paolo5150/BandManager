@@ -6,13 +6,33 @@ import { revalidatePath } from "next/cache";
 
 export type SongRecording = { id: string; song_id: string; storage_path: string; label: string | null; created_at: string; download_url: string };
 
-export async function getRecordings(): Promise<{ songs: Song[]; recordings: SongRecording[] }> {
+export async function getRecordings(): Promise<{ songs: Song[]; recordings: SongRecording[]; storageUsageBytes: number | null }> {
   const context = await getBandContext();
-  if (!context) return { songs: [], recordings: [] };
-  const songs = await getSongs();
-  const response = await fetch(`${context.url}/rest/v1/song_recordings?select=id,song_id,storage_path,label,created_at&band_id=eq.${encodeURIComponent(context.bandId)}&order=created_at.desc`, { headers: context.headers, cache: "no-store" });
+  if (!context) return { songs: [], recordings: [], storageUsageBytes: null };
+  const [songs, response, storageUsageResponse] = await Promise.all([
+    getSongs(),
+    fetch(`${context.url}/rest/v1/song_recordings?select=id,song_id,storage_path,label,created_at&band_id=eq.${encodeURIComponent(context.bandId)}&order=created_at.desc`, { headers: context.headers, cache: "no-store" }),
+    fetch(`${context.url}/rest/v1/rpc/storage_usage_by_band`, {
+      method: "POST",
+      headers: { ...context.headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ b: context.bandId }),
+      cache: "no-store",
+    }),
+  ]);
+  let storageUsageBytes: number | null = null;
+  if (storageUsageResponse.ok) {
+    const usageRows = await storageUsageResponse.json().catch(() => null) as { bytes?: number }[] | null;
+    const bytes = usageRows?.[0]?.bytes;
+    if (typeof bytes === "number" && Number.isSafeInteger(bytes) && bytes >= 0) {
+      storageUsageBytes = bytes;
+    } else {
+      console.error("Unable to read storage usage: the response did not contain a valid byte count.");
+    }
+  } else {
+    console.error(`Unable to load storage usage (HTTP ${storageUsageResponse.status}).`);
+  }
   const rows = (await response.json().catch(() => [])) as Omit<SongRecording, "download_url">[];
-  if (!response.ok || !rows.length) return { songs, recordings: [] };
+  if (!response.ok || !rows.length) return { songs, recordings: [], storageUsageBytes };
   const recordings = await Promise.all(rows.map(async (row) => {
     try {
       const signed = await fetch(`${context.url}/storage/v1/object/sign/recordings/${row.storage_path.split("/").map(encodeURIComponent).join("/")}`, { method: "POST", headers: { ...context.headers, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 3600, download: true }), cache: "no-store" });
@@ -28,7 +48,7 @@ export async function getRecordings(): Promise<{ songs: Song[]; recordings: Song
       return { ...row, download_url: "" };
     }
   }));
-  return { songs, recordings };
+  return { songs, recordings, storageUsageBytes };
 }
 
 export async function uploadSongRecording(formData: FormData): Promise<{ error?: string }> {

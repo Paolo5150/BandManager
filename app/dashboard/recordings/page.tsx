@@ -8,6 +8,6 @@ export const instant = false;
 
 export default async function RecordingsPage() {
   await connection();
-  const { songs, recordings } = await getRecordings();
-  return <DashboardShell active="Recordings"><PageHeader title="Recordings" description="Upload and listen to MP3 recordings of your songs." /><RecordingsClient songs={songs} initialRecordings={recordings} /></DashboardShell>;
+  const { songs, recordings, storageUsageBytes } = await getRecordings();
+  return <DashboardShell active="Recordings"><PageHeader title="Recordings" description="Upload and listen to MP3 recordings of your songs." /><RecordingsClient songs={songs} initialRecordings={recordings} storageUsageBytes={storageUsageBytes} /></DashboardShell>;
 }
