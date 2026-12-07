@@ -13,6 +13,20 @@ function localValue(value: string) {
   return `${parts.date}T${parts.time}`;
 }
 
+const monthFormatter = new Intl.DateTimeFormat("en-AU", {
+  month: "long",
+  year: "numeric",
+  timeZone: "Australia/Sydney",
+});
+
+function monthKey(value: string) {
+  return getSydneyDateTimeParts(value).date.slice(0, 7);
+}
+
+function monthLabel(key: string) {
+  return monthFormatter.format(new Date(`${key}-01T00:00:00Z`));
+}
+
 export default function ManageUnavailability({ entries, membershipId, isAdmin }: { entries: Unavailability[]; membershipId: string; isAdmin: boolean }) {
   const router = useRouter();
   const visibleEntries = isAdmin ? entries : entries.filter((entry) => entry.membership_id === membershipId);
@@ -25,7 +39,13 @@ export default function ManageUnavailability({ entries, membershipId, isAdmin }:
     id: entry.membership_id,
     name: entry.member_name,
     entries: visibleEntries.filter((item) => item.membership_id === entry.membership_id).sort((a, b) => a.start_date.localeCompare(b.start_date)),
-  }])).values()];
+  }])).values()].map((group) => ({
+    ...group,
+    months: [...new Map(group.entries.map((entry) => [monthKey(entry.start_date), {
+      key: monthKey(entry.start_date),
+      entries: group.entries.filter((item) => monthKey(item.start_date) === monthKey(entry.start_date)),
+    }])).values()].sort((a, b) => a.key.localeCompare(b.key)),
+  }));
 
   async function remove(entry: Unavailability) {
     if (busyId || !window.confirm(`Remove ${entry.member_name}'s unavailability?`)) return;
@@ -75,12 +95,22 @@ export default function ManageUnavailability({ entries, membershipId, isAdmin }:
               <span>{group.name} <span className="font-normal text-[#69727d]">({group.entries.length})</span></span>
               {(isAdmin || group.id === membershipId) && <button type="button" onClick={(event) => { event.preventDefault(); void removeAll(group); }} disabled={bulkBusyId !== null} className="rounded-lg border border-[#e7b4a7] bg-[#fff4ed] px-2.5 py-1.5 text-xs font-semibold text-[#a04420] disabled:opacity-50">{bulkBusyId === group.id ? <LoadingSpinner label="Deleting..." /> : "Delete all"}</button>}
             </summary>
-            <div className="space-y-2 border-t border-[#eee9e3] p-2">
-              {group.entries.map((entry) => (
-                <div key={entry.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#eee9e3] bg-white px-3 py-3">
-                  <span className="min-w-0 text-sm"><b className="block truncate text-[#17202a]">{formatShortDateTime(entry.start_date)}</b><span className="text-xs text-[#69727d]">to {formatShortDateTime(entry.end_date)}</span></span>
-                  <span className="flex shrink-0 gap-1"><button type="button" onClick={() => { setMessage(""); setEditing(entry); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#285f9e] hover:bg-[#f5f8fc]" aria-label={`Edit ${entry.member_name}'s unavailability`} title="Edit unavailability"><PencilIcon className="h-4 w-4" /></button><button type="button" onClick={() => void remove(entry)} disabled={busyId !== null || bulkBusyId !== null} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#a04420] hover:bg-[#fff4ed] disabled:opacity-50" aria-label={`Remove ${entry.member_name}'s unavailability`} title="Remove unavailability">{busyId === entry.id ? <LoadingSpinner label="" /> : <TrashIcon className="h-4 w-4" />}</button></span>
-                </div>
+            <div className="space-y-3 border-t border-[#eee9e3] p-2">
+              {group.months.map((month) => (
+                <details key={month.key} className="rounded-lg border border-[#eee9e3] bg-white">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-semibold text-[#303942] [&::-webkit-details-marker]:hidden">
+                    <span>{monthLabel(month.key)} <span className="font-normal text-[#69727d]">({month.entries.length})</span></span>
+                    <span className="text-base font-normal text-[#69727d]">⌄</span>
+                  </summary>
+                  <div className="space-y-2 border-t border-[#eee9e3] p-2">
+                    {month.entries.map((entry) => (
+                      <div key={entry.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#eee9e3] bg-[#fcfbf9] px-3 py-3">
+                        <span className="min-w-0 text-sm"><b className="block truncate text-[#17202a]">{formatShortDateTime(entry.start_date)}</b><span className="text-xs text-[#69727d]">to {formatShortDateTime(entry.end_date)}</span></span>
+                        <span className="flex shrink-0 gap-1"><button type="button" onClick={() => { setMessage(""); setEditing(entry); }} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#285f9e] hover:bg-[#f5f8fc]" aria-label={`Edit ${entry.member_name}'s unavailability`} title="Edit unavailability"><PencilIcon className="h-4 w-4" /></button><button type="button" onClick={() => void remove(entry)} disabled={busyId !== null || bulkBusyId !== null} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#a04420] hover:bg-[#fff4ed] disabled:opacity-50" aria-label={`Remove ${entry.member_name}'s unavailability`} title="Remove unavailability">{busyId === entry.id ? <LoadingSpinner label="" /> : <TrashIcon className="h-4 w-4" />}</button></span>
+                      </div>
+                    ))}
+                  </div>
+                </details>
               ))}
             </div>
           </details>
