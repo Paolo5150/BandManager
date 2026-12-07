@@ -6,33 +6,69 @@ import { revalidatePath } from "next/cache";
 
 export type SongRecording = { id: string; song_id: string; storage_path: string; label: string | null; created_at: string; download_url: string };
 
-export async function getRecordings(): Promise<{ songs: Song[]; recordings: SongRecording[]; storageUsageBytes: number | null }> {
+type BandStorage = { usedBytes: number; limitBytes: number };
+
+function parseStorageBytes(value: unknown): number | null {
+  const bytes = typeof value === "number"
+    ? value
+    : typeof value === "string" && /^\d+$/.test(value)
+      ? Number(value)
+      : NaN;
+  return Number.isSafeInteger(bytes) && bytes >= 0 ? bytes : null;
+}
+
+async function getBandStorage(context: NonNullable<Awaited<ReturnType<typeof getBandContext>>>): Promise<BandStorage | null> {
+  let usageResponse: Response;
+  let bandResponse: Response;
+  try {
+    [usageResponse, bandResponse] = await Promise.all([
+      fetch(`${context.url}/rest/v1/rpc/storage_usage_by_band`, {
+        method: "POST",
+        headers: { ...context.headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ b: context.bandId }),
+        cache: "no-store",
+      }),
+      fetch(`${context.url}/rest/v1/bands?select=storage_limit_bytes&id=eq.${encodeURIComponent(context.bandId)}&limit=1`, {
+        headers: context.headers,
+        cache: "no-store",
+      }),
+    ]);
+  } catch (error) {
+    console.error("Unable to check band storage.", error);
+    return null;
+  }
+  if (!usageResponse.ok || !bandResponse.ok) {
+    console.error(`Unable to check band storage (usage HTTP ${usageResponse.status}, limit HTTP ${bandResponse.status}).`);
+    return null;
+  }
+
+  const [usageRows, bandRows] = await Promise.all([
+    usageResponse.json().catch(() => null) as Promise<unknown>,
+    bandResponse.json().catch(() => null) as Promise<unknown>,
+  ]);
+  const usageRow = Array.isArray(usageRows) ? usageRows[0] as { bytes?: unknown } | undefined : undefined;
+  const bandRow = Array.isArray(bandRows) ? bandRows[0] as { storage_limit_bytes?: unknown } | undefined : undefined;
+  const usedBytes = parseStorageBytes(usageRow?.bytes);
+  const limitBytes = parseStorageBytes(bandRow?.storage_limit_bytes);
+  if (usedBytes === null || limitBytes === null) {
+    console.error("Unable to check band storage: the response did not contain valid usage and limit byte counts.");
+    return null;
+  }
+  return { usedBytes, limitBytes };
+}
+
+export async function getRecordings(): Promise<{ songs: Song[]; recordings: SongRecording[]; storageUsageBytes: number | null; storageLimitBytes: number | null }> {
   const context = await getBandContext();
-  if (!context) return { songs: [], recordings: [], storageUsageBytes: null };
-  const [songs, response, storageUsageResponse] = await Promise.all([
+  if (!context) return { songs: [], recordings: [], storageUsageBytes: null, storageLimitBytes: null };
+  const [songs, response, storage] = await Promise.all([
     getSongs(),
     fetch(`${context.url}/rest/v1/song_recordings?select=id,song_id,storage_path,label,created_at&band_id=eq.${encodeURIComponent(context.bandId)}&order=created_at.desc`, { headers: context.headers, cache: "no-store" }),
-    fetch(`${context.url}/rest/v1/rpc/storage_usage_by_band`, {
-      method: "POST",
-      headers: { ...context.headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ b: context.bandId }),
-      cache: "no-store",
-    }),
+    getBandStorage(context),
   ]);
-  let storageUsageBytes: number | null = null;
-  if (storageUsageResponse.ok) {
-    const usageRows = await storageUsageResponse.json().catch(() => null) as { bytes?: number }[] | null;
-    const bytes = usageRows?.[0]?.bytes;
-    if (typeof bytes === "number" && Number.isSafeInteger(bytes) && bytes >= 0) {
-      storageUsageBytes = bytes;
-    } else {
-      console.error("Unable to read storage usage: the response did not contain a valid byte count.");
-    }
-  } else {
-    console.error(`Unable to load storage usage (HTTP ${storageUsageResponse.status}).`);
-  }
+  const storageUsageBytes = storage?.usedBytes ?? null;
+  const storageLimitBytes = storage?.limitBytes ?? null;
   const rows = (await response.json().catch(() => [])) as Omit<SongRecording, "download_url">[];
-  if (!response.ok || !rows.length) return { songs, recordings: [], storageUsageBytes };
+  if (!response.ok || !rows.length) return { songs, recordings: [], storageUsageBytes, storageLimitBytes };
   const recordings = await Promise.all(rows.map(async (row) => {
     try {
       const signed = await fetch(`${context.url}/storage/v1/object/sign/recordings/${row.storage_path.split("/").map(encodeURIComponent).join("/")}`, { method: "POST", headers: { ...context.headers, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 3600, download: true }), cache: "no-store" });
@@ -48,7 +84,7 @@ export async function getRecordings(): Promise<{ songs: Song[]; recordings: Song
       return { ...row, download_url: "" };
     }
   }));
-  return { songs, recordings, storageUsageBytes };
+  return { songs, recordings, storageUsageBytes, storageLimitBytes };
 }
 
 export async function uploadSongRecording(formData: FormData): Promise<{ error?: string }> {
@@ -63,6 +99,11 @@ export async function uploadSongRecording(formData: FormData): Promise<{ error?:
   const songResponse = await fetch(`${context.url}/rest/v1/songs?select=id&id=eq.${encodeURIComponent(songId)}&band_id=eq.${encodeURIComponent(context.bandId)}&limit=1`, { headers: context.headers, cache: "no-store" });
   const songRows = (await songResponse.json().catch(() => [])) as { id?: string }[];
   if (!songResponse.ok || !songRows[0]?.id) return { error: "That song is not in your band’s songlist." };
+  const storage = await getBandStorage(context);
+  if (!storage) return { error: "Unable to verify your band's storage limit. The MP3 was not uploaded; please try again." };
+  if (file.size > storage.limitBytes - storage.usedBytes) {
+    return { error: "This MP3 would exceed your band's storage limit. Delete recordings to make room or ask an admin to increase the limit." };
+  }
   const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "recording.mp3";
   const storagePath = `${context.bandId}/${songId}/${crypto.randomUUID()}-${safeName}`;
   let upload: Response;

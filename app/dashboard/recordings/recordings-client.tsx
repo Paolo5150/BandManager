@@ -7,11 +7,9 @@ import type { Song } from "@/lib/backend/songs";
 import LoadingSpinner from "../loading-spinner";
 import { TrashIcon } from "../icons";
 
-const MAX_STORAGE_BYTES = 1_000_000_000;
-
 function formatStorageBytes(bytes: number) {
   if (bytes < 1000) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
+  const units = ["KB", "MB", "GB", "TB", "PB"];
   const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1000)) - 1, units.length - 1);
   return `${(bytes / 1000 ** (unitIndex + 1)).toLocaleString("en-AU", { maximumFractionDigits: 1 })} ${units[unitIndex]}`;
 }
@@ -39,7 +37,7 @@ function RecordingPlayer({ url, title, filename }: { url: string; title: string;
   return <div className="flex flex-wrap items-center gap-2"><audio ref={audioRef} src={url} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setPlayError("Unable to load this recording. Reload the page to refresh its audio link."); }} className="hidden" /><button type="button" onClick={() => void toggle()} aria-label={`${playing ? "Pause" : "Play"} ${title}`} title={playing ? "Pause" : "Play"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#fff1e9] text-[#a04420] hover:bg-[#ffe4d8]"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">{playing ? <path d="M7 5h4v14H7zM15 5v14h4V5z" /> : <path d="M7 4.5v15l12-7.5z" />}</svg></button><button type="button" onClick={stop} aria-label={`Stop and restart ${title}`} title="Stop and restart" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ddd8d1] bg-white text-[#303942] hover:bg-[#f8f5f1]"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1" /></svg></button><a href={url} download={filename} aria-label={`Download ${title}`} title="Download MP3" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#ddd8d1] bg-white text-[#303942] hover:bg-[#f8f5f1]"><svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5M12 15V3" /></svg></a>{playError && <span role="alert" className="basis-full text-xs text-[#a04420]">{playError}</span>}</div>;
 }
 
-export default function RecordingsClient({ songs, initialRecordings, storageUsageBytes }: { songs: Song[]; initialRecordings: SongRecording[]; storageUsageBytes: number | null }) {
+export default function RecordingsClient({ songs, initialRecordings, storageUsageBytes, storageLimitBytes }: { songs: Song[]; initialRecordings: SongRecording[]; storageUsageBytes: number | null; storageLimitBytes: number | null }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -76,17 +74,21 @@ export default function RecordingsClient({ songs, initialRecordings, storageUsag
     }
   }
 
-  const storageUsagePercent = storageUsageBytes === null ? null : Math.min(storageUsageBytes / MAX_STORAGE_BYTES * 100, 100);
+  const storageUsagePercent = storageUsageBytes === null || storageLimitBytes === null
+    ? null
+    : storageLimitBytes === 0
+      ? storageUsageBytes > 0 ? 100 : 0
+      : Math.min(storageUsageBytes / storageLimitBytes * 100, 100);
 
   return <div className="mt-6 sm:mt-8">
     <section aria-label="Band storage usage" className="mb-5 rounded-2xl border border-[#e8e1e9] bg-white p-4 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-[#17202a]">Band storage</h2>
-        {storageUsageBytes === null
+        {storageUsageBytes === null || storageLimitBytes === null
           ? <p role="status" className="text-sm text-[#69727d]">Storage usage unavailable. Try reloading the page.</p>
-          : <p className="text-sm text-[#303942]">{formatStorageBytes(storageUsageBytes)} of 1 GB used</p>}
+          : <p className="text-sm text-[#303942]">{formatStorageBytes(storageUsageBytes)} of {formatStorageBytes(storageLimitBytes)} used</p>}
       </div>
-      {storageUsagePercent !== null && storageUsageBytes !== null && <div role="progressbar" aria-label="Band storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(storageUsagePercent)} aria-valuetext={`${formatStorageBytes(storageUsageBytes)} of 1 GB used`} className="h-2 overflow-hidden rounded-full bg-[#f0ece7]">
+      {storageUsagePercent !== null && storageUsageBytes !== null && storageLimitBytes !== null && <div role="progressbar" aria-label="Band storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(storageUsagePercent)} aria-valuetext={`${formatStorageBytes(storageUsageBytes)} of ${formatStorageBytes(storageLimitBytes)} used`} className="h-2 overflow-hidden rounded-full bg-[#f0ece7]">
         <div className="h-full rounded-full bg-[#ff6b35]" style={{ width: `${storageUsagePercent}%` }} />
       </div>}
     </section>
