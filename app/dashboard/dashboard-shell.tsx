@@ -7,7 +7,7 @@ import { navigation } from "./navigation";
 import InstallPrompt from "../install-prompt";
 import { AccountIcon } from "./icons";
 
-const APP_VERSION = "1.2.3"; // TODO: dynamically get this from package.json or environment variable
+const APP_VERSION = "1.3.0"; // TODO: dynamically get this from package.json or environment variable
 
 function Logo({ bandName, mobile = false }: { bandName: string; mobile?: boolean }) {
   return (
