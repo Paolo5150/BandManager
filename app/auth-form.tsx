@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { signup } from "@/lib/backend/signup";
 import { createBand } from "@/lib/backend/create-band";
 import { login } from "@/lib/backend/login";
@@ -155,7 +156,15 @@ export default function AuthForm({
   return (
     <section className="w-full max-w-md">
       <div className="mb-8 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ff6b35] text-xl font-bold text-white shadow-lg shadow-orange-200">B</div>
+        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl shadow-lg shadow-orange-200">
+          <Image
+            src="/bmlogo.png"
+            alt="BandManager logo"
+            fill
+            sizes="44px"
+            className="object-contain"
+          />
+        </div>
         <span className="text-xl font-semibold tracking-tight text-[#17202a]">BandManager</span>
       </div>
       <div className="rounded-3xl border border-[#e8e1d9] bg-white p-7 shadow-[0_24px_70px_rgba(52,38,24,0.10)] sm:p-9">

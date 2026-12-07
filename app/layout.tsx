@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   title: "BandManager | Your band, together",
   description: "Manage your band, all in one place.",
   applicationName: "BandManager",
+  icons: {
+    icon: "/bmlogo.png",
+    apple: "/bmlogo.png",
+  },
   appleWebApp: {
     capable: true,
     title: "BandManager",

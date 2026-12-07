@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { getDashboardData, logout } from "@/lib/backend/dashboard-data";
 import NavigationLink from "./navigation-link";
 import LogoutButton from "./logout-button";
@@ -7,13 +8,19 @@ import { navigation } from "./navigation";
 import InstallPrompt from "../install-prompt";
 import { AccountIcon } from "./icons";
 
-const APP_VERSION = "1.3.0"; // TODO: dynamically get this from package.json or environment variable
+const APP_VERSION = "1.3.1"; // TODO: dynamically get this from package.json or environment variable
 
 function Logo({ bandName, mobile = false }: { bandName: string; mobile?: boolean }) {
   return (
     <div className={`flex min-w-0 items-center gap-2.5 ${mobile ? "flex-1" : ""}`}>
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ff6b35] text-base font-bold text-white">
-        B
+      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl">
+        <Image
+          src="/bmlogo.png"
+          alt="BandManager logo"
+          fill
+          sizes="36px"
+          className="object-contain"
+        />
       </div>
       <div className="flex min-w-0 flex-col">
         <span className="truncate font-semibold tracking-tight text-[#17202a]">
