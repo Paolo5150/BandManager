@@ -118,9 +118,39 @@ html {
 .full-calendar-wrapper .fc-event {
   cursor: pointer;
   border-radius: 0.5rem;
-  padding: 0.15rem 0.35rem;
+  padding: 0.2rem 0.35rem;
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.full-calendar-wrapper .calendar-event-content {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.full-calendar-wrapper .calendar-event-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full-calendar-wrapper .calendar-event-marker {
+  width: 0.42rem;
+  height: 0.42rem;
+  flex: 0 0 auto;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+.full-calendar-wrapper .calendar-event-marker-unavailable {
+  background: #64748b;
+}
+
+.full-calendar-wrapper .calendar-event-marker-studio {
+  background: #0e7490;
 }
 
 .full-calendar-wrapper .fc-event.schedule-calendar-event {
@@ -150,8 +180,8 @@ html {
 /* Event days use a strong green background; unavailability stays separate. */
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled .fc-daygrid-day-frame,
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-confirmed .fc-daygrid-day-frame {
-  background: #bbf7d0;
-  box-shadow: inset 0 0 0 2px #16a34a;
+  background: #f0faf4;
+  box-shadow: inset 0 0 0 1px #9bd5af;
 }
 
 .full-calendar-wrapper .fc-daygrid-day.studio-day-available:not(.fc-day-today) .fc-daygrid-day-frame {
@@ -161,8 +191,8 @@ html {
 
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled:not(.fc-day-today) .fc-daygrid-day-frame,
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-confirmed:not(.fc-day-today) .fc-daygrid-day-frame {
-  background: #bbf7d0;
-  box-shadow: inset 0 0 0 2px #16a34a;
+  background: #f0faf4;
+  box-shadow: inset 0 0 0 1px #9bd5af;
 }
 
 .full-calendar-wrapper .fc-timegrid-col.schedule-day-scheduled:not(.fc-day-today),
@@ -310,14 +340,13 @@ html {
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-scheduled .schedule-calendar-event,
 .full-calendar-wrapper .fc-daygrid-day.schedule-day-confirmed .schedule-calendar-event {
   display: block;
-  min-height: 2rem;
-  margin: 0.2rem 0.25rem;
-  padding: 0.35rem 0.45rem;
+  min-height: 1.55rem;
+  margin: 0.15rem 0.25rem;
+  padding: 0.22rem 0.35rem;
   border-width: 1px;
   border-radius: 0.55rem;
-  font-size: 0.78rem;
-  line-height: 1.15rem;
-  white-space: normal;
+  font-size: 0.72rem;
+  line-height: 1rem;
   box-shadow: 0 1px 2px rgb(23 32 42 / 8%);
 }
 
@@ -326,7 +355,9 @@ html {
   z-index: 2;
   display: block;
   margin: 0.15rem 0.25rem;
-  padding: 0.15rem 0.35rem;
+  padding: 0.18rem 0.35rem;
+  background: #f8fafc;
+  color: #475569;
 }
 
 .full-calendar-wrapper .fc-timegrid-slot {

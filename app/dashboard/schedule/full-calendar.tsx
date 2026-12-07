@@ -171,6 +171,19 @@ export default function FullScheduleCalendar({
           return classes;
         }}
         displayEventTime={false}
+        eventContent={(info) => {
+          const isUnavailable = Boolean(info.event.extendedProps.unavailable || info.event.extendedProps.personalEntry);
+          const isStudio = Boolean(info.event.extendedProps.studioSlot);
+          const label = isUnavailable
+            ? String(info.event.extendedProps.memberName ?? "Unavailable")
+            : info.event.title;
+          return (
+            <span className="calendar-event-content" title={info.event.title}>
+              <span className={`calendar-event-marker ${isUnavailable ? "calendar-event-marker-unavailable" : isStudio ? "calendar-event-marker-studio" : "calendar-event-marker-booked"}`} aria-hidden="true" />
+              <span className="calendar-event-label">{label}</span>
+            </span>
+          );
+        }}
         slotDuration="01:00:00"
         events={calendarEvents}
         viewDidMount={(info) => {

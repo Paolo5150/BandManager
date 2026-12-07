@@ -2,14 +2,12 @@
 
 This log summarizes the 69 commits on the `dev` branch from 24/11/2026 through 07/12/2026. The commits are authored by Paolo; related changes are grouped into milestones rather than listed individually.
 
-## 07/12/2026 — Logo
-
-- Added a new logo
-
 ## 07/12/2026 — Per-band recording storage limits
 
 - Added a band-specific storage-usage display using the `storage_usage_by_band` RPC and each band's `storage_limit_bytes`.
 - Added a server-side upload check that rejects a recording when current usage plus the file size would exceed the band's configured limit.
+- Added a new logo.
+- Removed 'Unavailability', everything is added in 'Schedule' page.
 
 ## 06/12/2026 — Email authentication and band identity
 

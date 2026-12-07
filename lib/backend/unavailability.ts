@@ -74,7 +74,6 @@ export async function addUnavailability(formData: FormData): Promise<{ error?: s
   if (!dateTimePattern.test(startDate) || !dateTimePattern.test(endDate) || endDate <= startDate) return { error: "Choose a valid date and time range." };
   const response = await fetch(`${c.url}/rest/v1/unavailability`, { method: "POST", headers: { ...c.headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ membership_id: membershipId, start_date: sydneyDateTime(startDate).toISOString(), end_date: sydneyDateTime(endDate).toISOString() }), cache: "no-store" });
   if (!response.ok) return { error: "Unable to save your unavailability." };
-  revalidatePath("/dashboard/unavailability");
   revalidatePath("/dashboard/schedule");
   return {};
 }
@@ -89,7 +88,6 @@ export async function deleteUnavailability(formData: FormData): Promise<{ error?
   if (!c.isAdmin && target[0].membership_id !== c.membershipId) return { error: "You can only remove your own unavailability." };
   const response = await fetch(`${c.url}/rest/v1/unavailability?id=eq.${encodeURIComponent(id)}&membership_id=eq.${encodeURIComponent(target[0].membership_id)}`, { method: "DELETE", headers: c.headers, cache: "no-store" });
   if (!response.ok) return { error: "Unable to remove your unavailability." };
-  revalidatePath("/dashboard/unavailability");
   revalidatePath("/dashboard/schedule");
   return {};
 }
@@ -102,7 +100,7 @@ export async function deleteAllUnavailability(membershipId: string): Promise<{ e
   if (!member.ok || !((await member.json().catch(() => [])) as { id?: string }[]).length) return { error: "That member is not part of your band." };
   const response = await fetch(`${c.url}/rest/v1/unavailability?membership_id=eq.${encodeURIComponent(membershipId)}`, { method: "DELETE", headers: c.headers, cache: "no-store" });
   if (!response.ok) return { error: "Unable to remove all unavailability." };
-  revalidatePath("/dashboard/unavailability"); revalidatePath("/dashboard/schedule"); return {};
+  revalidatePath("/dashboard/schedule"); return {};
 }
 
 export async function updateUnavailability(formData: FormData): Promise<{ error?: string }> {
@@ -113,7 +111,11 @@ export async function updateUnavailability(formData: FormData): Promise<{ error?
   const pattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
   if (!c || !id) return { error: "Unavailability not found." };
   if (!pattern.test(startDate) || !pattern.test(endDate) || endDate <= startDate) return { error: "Choose a valid date and time range." };
-  const response = await fetch(`${c.url}/rest/v1/unavailability?id=eq.${encodeURIComponent(id)}&membership_id=eq.${encodeURIComponent(c.membershipId)}`, { method: "PATCH", headers: { ...c.headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ start_date: sydneyDateTime(startDate).toISOString(), end_date: sydneyDateTime(endDate).toISOString() }), cache: "no-store" });
+  const targetResponse = await fetch(`${c.url}/rest/v1/unavailability?select=membership_id,memberships!inner(id)&id=eq.${encodeURIComponent(id)}&memberships.band_id=eq.${encodeURIComponent(c.bandId)}&limit=1`, { headers: c.headers, cache: "no-store" });
+  const target = (await targetResponse.json().catch(() => [])) as { membership_id?: string }[];
+  if (!targetResponse.ok || !target[0]?.membership_id) return { error: "Unavailability not found." };
+  if (!c.isAdmin && target[0].membership_id !== c.membershipId) return { error: "You can only edit your own unavailability." };
+  const response = await fetch(`${c.url}/rest/v1/unavailability?id=eq.${encodeURIComponent(id)}&membership_id=eq.${encodeURIComponent(target[0].membership_id)}`, { method: "PATCH", headers: { ...c.headers, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ start_date: sydneyDateTime(startDate).toISOString(), end_date: sydneyDateTime(endDate).toISOString() }), cache: "no-store" });
   if (!response.ok) return { error: "Unable to update your unavailability." };
-  revalidatePath("/dashboard/unavailability"); revalidatePath("/dashboard/schedule"); return {};
+  revalidatePath("/dashboard/schedule"); return {};
 }

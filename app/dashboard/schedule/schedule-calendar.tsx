@@ -13,12 +13,17 @@ import {
   type ScheduleMember,
   type ScheduleUnavailability,
 } from "@/lib/backend/schedule";
-import type { Studio } from "@/lib/backend/studios";
+import type { Studio, StudioSlot } from "@/lib/backend/studios";
+import type { Unavailability, UnavailabilityAccess, UnavailabilityMember } from "@/lib/backend/unavailability";
 import WaitingConfirmationModal from "./waiting-confirmation-modal";
 import StudioManager from "./studio-manager";
 import LoadingSpinner from "../loading-spinner";
 import FullScheduleCalendar from "./full-calendar";
 import OpenInMapsLink from "../open-in-maps-link";
+import AddUnavailability from "./add-unavailability";
+import AddStudioSlot from "./add-studio-slot";
+import AddStudio from "./add-studio";
+import ManageUnavailability from "./manage-unavailability";
 import { formatEventDateTime as formatEventDate, formatEventTime, getSydneyDateTimeParts } from "@/lib/date-format";
 
 const currencyFormatter = new Intl.NumberFormat("en-US", {
@@ -85,6 +90,8 @@ export default function ScheduleCalendar({
   unavailability,
   studios,
   studioError,
+  unavailabilityMembers,
+  unavailabilityAccess,
 }: {
   events: ScheduleEvent[];
   members: ScheduleMember[];
@@ -93,8 +100,15 @@ export default function ScheduleCalendar({
   unavailability: ScheduleUnavailability[];
   studios: Studio[];
   studioError?: string;
+  unavailabilityMembers: UnavailabilityMember[];
+  unavailabilityAccess: UnavailabilityAccess | null;
 }) {
+  const [managedStudios, setManagedStudios] = useState(studios);
   const [isOpen, setIsOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [addUnavailabilityOpen, setAddUnavailabilityOpen] = useState(false);
+  const [addStudioSlotOpen, setAddStudioSlotOpen] = useState(false);
+  const [addStudioOpen, setAddStudioOpen] = useState(false);
   const [message, setMessage] = useState("");
   const statusActionId = useRef(0);
   const [selectedEvent, setSelectedEvent] = useState<ScheduleEvent | null>(
@@ -417,16 +431,21 @@ export default function ScheduleCalendar({
               <p className="mt-2 text-base leading-6 text-[#566270]">
                 See your band&apos;s week at a glance.
               </p>
+              <p className="mt-2 text-sm leading-6 text-[#69727d]">
+                Use <span className="font-semibold text-[#566270]">Add</span> to add events, studio time, or unavailability.
+              </p>
             </div>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => openAddEvent()}
-                className="rounded-xl bg-[#ff6b35] px-4 py-2.5 text-sm font-semibold text-white"
-              >
-                Add event
-              </button>
-            )}
+            <div className="relative">
+              <p className="mb-1 text-right text-xs font-medium text-[#69727d]">Add to schedule</p>
+              <button type="button" onClick={() => setAddMenuOpen((open) => !open)} className="rounded-xl bg-[#ff6b35] px-4 py-2.5 text-sm font-semibold text-white">Add <span aria-hidden="true">+</span></button>
+              {addMenuOpen && <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-[#e8e1e9] bg-white p-2 shadow-xl">
+                <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#69727d]">Add to schedule</p>
+                {isAdmin && <button type="button" onClick={() => { setAddMenuOpen(false); openAddEvent(); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Event</button>}
+                <button type="button" onClick={() => { setAddMenuOpen(false); setAddUnavailabilityOpen(true); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Unavailability</button>
+                {isAdmin && <button type="button" onClick={() => { setAddMenuOpen(false); setAddStudioSlotOpen(true); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Studio time</button>}
+                {isAdmin && <button type="button" onClick={() => { setAddMenuOpen(false); setAddStudioOpen(true); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Studio</button>}
+              </div>}
+            </div>
           </div>
           {isAdmin && waitingConfirmations.length > 0 && (
             <section className="mt-8 rounded-2xl border border-[#f0d4c5] bg-[#fff8f3] p-5">
@@ -455,9 +474,13 @@ export default function ScheduleCalendar({
             </section>
           )}
           <section className="mt-8 rounded-2xl border border-[#e8e1e9] bg-white p-3 shadow-sm sm:p-5">
-            <FullScheduleCalendar events={events} unavailability={unavailability} studioSlots={studios.flatMap((studio) => studio.slots)} onEvent={(event) => setSelectedEvent(event)} onDate={openAddEvent} />
+            <FullScheduleCalendar events={events} unavailability={unavailability} studioSlots={managedStudios.flatMap((studio) => studio.slots)} onEvent={(event) => setSelectedEvent(event)} onDate={openAddEvent} />
           </section>
-          <StudioManager initialStudios={studios} isAdmin={isAdmin} loadError={studioError} />
+          <AddUnavailability members={unavailabilityMembers} isAdmin={isAdmin} open={addUnavailabilityOpen} onClose={() => setAddUnavailabilityOpen(false)} />
+          <AddStudioSlot studios={managedStudios} open={addStudioSlotOpen} onClose={() => setAddStudioSlotOpen(false)} onAdded={(slot: StudioSlot) => setManagedStudios((current) => current.map((studio) => studio.id === slot.studio_id ? { ...studio, slots: [...studio.slots, slot] } : studio))} />
+          <AddStudio open={addStudioOpen} onClose={() => setAddStudioOpen(false)} />
+          <ManageUnavailability entries={unavailability as Unavailability[]} membershipId={unavailabilityAccess?.membershipId ?? ""} isAdmin={isAdmin} />
+          <StudioManager initialStudios={managedStudios} isAdmin={isAdmin} loadError={studioError} />
           {message && <p className="mt-4 text-sm text-[#24734b]">{message}</p>}
         </div>
       {reviewEvent && (
