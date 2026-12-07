@@ -423,23 +423,18 @@ export default function ScheduleCalendar({
   return (
     <div className="min-w-0">
       <div className="mx-auto min-w-0 max-w-6xl">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
+          <div className="flex items-start justify-between gap-3 sm:items-end sm:gap-4">
+            <div className="min-w-0 flex-1">
               <h1 className="text-3xl font-bold tracking-tight text-[#17202a]">
                 Schedule
               </h1>
-              <p className="mt-2 text-base leading-6 text-[#566270]">
-                See your band&apos;s week at a glance.
-              </p>
               <p className="mt-2 text-sm leading-6 text-[#69727d]">
                 Use <span className="font-semibold text-[#566270]">Add</span> to add events, studio time, or unavailability.
               </p>
             </div>
-            <div className="relative">
-              <p className="mb-1 text-right text-xs font-medium text-[#69727d]">Add to schedule</p>
+            <div className="relative shrink-0 pt-1">
               <button type="button" onClick={() => setAddMenuOpen((open) => !open)} className="rounded-xl bg-[#ff6b35] px-4 py-2.5 text-sm font-semibold text-white">Add <span aria-hidden="true">+</span></button>
-              {addMenuOpen && <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-[#e8e1e9] bg-white p-2 shadow-xl">
-                <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#69727d]">Add to schedule</p>
+              {addMenuOpen && <div className="absolute right-0 z-30 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#e8e1e9] bg-white p-2 shadow-xl">
                 {isAdmin && <button type="button" onClick={() => { setAddMenuOpen(false); openAddEvent(); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Event</button>}
                 <button type="button" onClick={() => { setAddMenuOpen(false); setAddUnavailabilityOpen(true); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Unavailability</button>
                 {isAdmin && <button type="button" onClick={() => { setAddMenuOpen(false); setAddStudioSlotOpen(true); }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#303942] hover:bg-[#f8f5f1]">Studio time</button>}

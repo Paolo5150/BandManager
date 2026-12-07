@@ -63,7 +63,7 @@ export default function ManageUnavailability({ entries, membershipId, isAdmin }:
 
   return (
     <details className="mt-3 rounded-2xl border border-[#e8e1e9] bg-white shadow-sm">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-3xl font-bold tracking-tight text-[#17202a] [&::-webkit-details-marker]:hidden sm:px-5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-xl font-bold tracking-tight text-[#17202a] [&::-webkit-details-marker]:hidden sm:px-5 sm:text-2xl">
         <span>Manage unavailability <span className="ml-1 text-sm font-normal text-[#69727d]">({visibleEntries.length})</span></span>
         <span className="text-xl font-normal text-[#69727d]">⌄</span>
       </summary>

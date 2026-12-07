@@ -141,6 +141,10 @@ export default function StudioManager({
 
   return (
     <section className="mt-8 rounded-2xl border border-[#e8e1d9] bg-white p-4 shadow-sm sm:p-5">
+      <div>
+        <h2 className="text-xl font-bold tracking-tight text-[#17202a] sm:text-2xl">Studio availability</h2>
+        <p className="mt-1 text-sm leading-6 text-[#566270]">Manage studios and their existing availability here. Use the Add button above to add studio time.</p>
+      </div>
       {studios.length ? (
         <div className="mt-4 space-y-3">
           {studios.map((studio) => (
