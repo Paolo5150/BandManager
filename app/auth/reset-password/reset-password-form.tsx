@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import Image from "next/image";
 import { completePasswordReset } from "@/lib/backend/password-reset";
 import LoadingSpinner from "@/app/dashboard/loading-spinner";
 
@@ -39,7 +40,9 @@ export default function ResetPasswordForm({ tokenHash }: { tokenHash: string }) 
     <main className="flex min-h-screen items-center justify-center bg-[#f8f5f1] px-5 py-10 sm:px-8">
       <section className="w-full max-w-md rounded-3xl border border-[#e8e1e9] bg-white p-7 shadow-[0_24px_70px_rgba(52,38,24,0.10)] sm:p-9">
         <div className="mb-7 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ff6b35] text-xl font-bold text-white shadow-lg shadow-orange-200">B</div>
+          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl shadow-lg shadow-orange-200">
+            <Image src="/bmlogo.png" alt="BandManager logo" fill sizes="44px" className="object-contain" />
+          </div>
           <span className="text-xl font-semibold tracking-tight text-[#17202a]">BandManager</span>
         </div>
         {isComplete ? (

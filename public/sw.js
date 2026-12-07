@@ -9,8 +9,8 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "BandManager";
   const options = {
     body: payload.body || "You have a new notification.",
-    icon: "/icon",
-    badge: "/icon",
+    icon: "/bmlogo.png",
+    badge: "/bmlogo.png",
     data: { url: typeof payload.url === "string" ? payload.url : "/dashboard" },
   };
   event.waitUntil(self.registration.showNotification(title, options));
