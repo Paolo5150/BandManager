@@ -2,6 +2,10 @@
 
 This log summarizes the 69 commits on the `dev` branch from 24/11/2026 through 07/12/2026. The commits are authored by Paolo; related changes are grouped into milestones rather than listed individually.
 
+## 14/12/2026 — Per-band recording storage limits
+
+- Low-fund notification sent 3 days o 1 day before an upcoming event.
+
 ## 07/12/2026 — Per-band recording storage limits
 
 - Added a band-specific storage-usage display using the `storage_usage_by_band` RPC and each band's `storage_limit_bytes`.
