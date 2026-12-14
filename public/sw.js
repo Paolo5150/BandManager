@@ -1,5 +1,8 @@
 /* Minimal online-only push worker: intentionally does not cache app or API data. */
 self.addEventListener("push", (event) => {
+  const receivedAt = new Date().toISOString();
+  console.log("BandManager push received", receivedAt);
+
   let payload = {};
   try {
     payload = event.data ? event.data.json() : {};
@@ -8,7 +11,7 @@ self.addEventListener("push", (event) => {
   }
   const title = payload.title || "BandManager";
   const options = {
-    body: payload.body || "You have a new notification.",
+    body: `${payload.body || "You have a new notification."}\nReceived: ${receivedAt}`,
     icon: "/bmlogo.png",
     badge: "/bmlogo.png",
     data: { url: typeof payload.url === "string" ? payload.url : "/dashboard" },

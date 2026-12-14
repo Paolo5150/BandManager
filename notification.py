@@ -75,7 +75,6 @@ tk.Entry(root, textvariable=url_var).pack(fill="x", padx=10)
 
 log = tk.Text(root, height=10, state="disabled")
 
-
 def say(text):
     log.config(state="normal")
     log.insert("end", text + "\n")
@@ -103,6 +102,7 @@ def send():
 
     payload = json.dumps({"title": title[:120], "body": body[:500], "url": link})
     sent = 0
+    
     for s in targets:
         who = names.get(s["membership_id"], "?")
         try:
@@ -110,8 +110,8 @@ def send():
                 subscription_info=s["subscription"],
                 data=payload,
                 vapid_private_key=VAPID_PRIVATE_KEY,
-                vapid_claims={"sub": "mailto:your-real-email@yourdomain.com"},
-                ttl=86400,
+                vapid_claims={"sub": "mailto:hello@tinywebdev.au"},
+                ttl=3600
             )
             say(f"Sent: {who} (HTTP {resp.status_code})")
             sent += 1
