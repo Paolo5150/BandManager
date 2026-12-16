@@ -10,12 +10,14 @@ export default function AddUnavailability({ members, isAdmin, open, onClose }: {
   const [allDay, setAllDay] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     setSaving(true);
     setMessage("");
+    setMessageIsError(false);
     const form = event.currentTarget;
     const formData = new FormData(form);
     formData.set("allDay", String(allDay));
@@ -23,10 +25,12 @@ export default function AddUnavailability({ members, isAdmin, open, onClose }: {
     const result = await addUnavailability(formData);
     if (result.error) {
       setMessage(result.error);
+      setMessageIsError(true);
     } else {
       form.reset();
       setAllDay(true);
       setMessage("Unavailability added.");
+      setMessageIsError(false);
       router.refresh();
     }
     setSaving(false);
@@ -61,7 +65,7 @@ export default function AddUnavailability({ members, isAdmin, open, onClose }: {
             <label className="block text-sm font-medium text-[#303942]">Ends<input name="endDate" type="datetime-local" required className="mt-2 h-11 w-full rounded-xl border border-[#ddd8d1] px-3 text-base" /></label>
           </div>
         )}
-        {message && <p className="rounded-xl bg-[#fff4ed] px-4 py-3 text-sm text-[#a04420]" role="status">{message}</p>}
+        {message && <p className={`rounded-xl px-4 py-3 text-sm ${messageIsError ? "bg-[#fff4ed] text-[#a04420]" : "bg-[#eefbf4] text-[#24734b]"}`} role={messageIsError ? "alert" : "status"}>{message}</p>}
         <button type="submit" disabled={saving} className="flex h-11 w-full items-center justify-center rounded-xl bg-[#ff6b35] font-semibold text-white disabled:opacity-50">
           {saving ? <LoadingSpinner label="Saving..." /> : "Save unavailability"}
         </button>

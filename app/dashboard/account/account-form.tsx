@@ -7,6 +7,7 @@ export default function AccountForm({ name, phone }: { name: string; phone: stri
   const [currentName, setCurrentName] = useState(name);
   const [draft, setDraft] = useState(name);
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
   const [busy, setBusy] = useState(false);
   const dirty = draft.trim() !== currentName;
 
@@ -14,12 +15,14 @@ export default function AccountForm({ name, phone }: { name: string; phone: stri
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setMessageIsError(false);
     try {
       const result = await updateAccountName(draft);
-      if (result.error) setMessage(result.error);
+      if (result.error) { setMessage(result.error); setMessageIsError(true); }
       else { setCurrentName(draft.trim()); setDraft(draft.trim()); setMessage("Your name has been updated."); }
     } catch {
       setMessage("Unable to update your name. Please try again.");
+      setMessageIsError(true);
     } finally { setBusy(false); }
   }
 
@@ -37,7 +40,7 @@ export default function AccountForm({ name, phone }: { name: string; phone: stri
         </div>
         <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
           <button type="submit" disabled={busy || !dirty} className="inline-flex h-11 items-center justify-center rounded-xl bg-[#ff6b35] px-5 text-sm font-semibold text-white transition hover:bg-[#ed5c2b] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Saving…" : "Save changes"}</button>
-          {message && <p role="status" aria-live="polite" className="text-sm text-[#69727d]">{message}</p>}
+          {message && <p role={messageIsError ? "alert" : "status"} aria-live="polite" className={`text-sm ${messageIsError ? "text-[#a04420]" : "text-[#24734b]"}`}>{message}</p>}
         </div>
       </div>
     </form>

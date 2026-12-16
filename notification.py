@@ -111,7 +111,7 @@ def send():
                 data=payload,
                 vapid_private_key=VAPID_PRIVATE_KEY,
                 vapid_claims={"sub": "mailto:hello@tinywebdev.au"},
-                ttl=3600
+                ttl=86400
             )
             say(f"Sent: {who} (HTTP {resp.status_code})")
             sent += 1
