@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getDashboardData, logout } from "@/lib/backend/dashboard-data";
+import { getWaitingConfirmations } from "@/lib/backend/schedule";
 import NavigationLink from "./navigation-link";
 import LogoutButton from "./logout-button";
 import { navigation } from "./navigation";
 import InstallPrompt from "../install-prompt";
 import { AccountIcon } from "./icons";
 
-const APP_VERSION = "1.3.4"; // TODO: dynamically get this from package.json or environment variable
+const APP_VERSION = "1.3.5"; // TODO: dynamically get this from package.json or environment variable
 
 function Logo({ bandName, mobile = false }: { bandName: string; mobile?: boolean }) {
   return (
@@ -39,7 +40,12 @@ function Logo({ bandName, mobile = false }: { bandName: string; mobile?: boolean
 
 /** Shared dashboard layout: desktop sidebar + sticky mobile top bar. */
 export default async function DashboardShell({ active, wide = false, children, bandName }: { active: string; wide?: boolean; children: ReactNode; bandName?: string }) {
-  const currentBandName = bandName ?? (await getDashboardData()).bandName;
+  const [{ bandName: loadedBandName }, waitingConfirmations] = await Promise.all([
+    bandName ? Promise.resolve({ bandName }) : getDashboardData(),
+    getWaitingConfirmations(),
+  ]);
+  const currentBandName = loadedBandName;
+  const hasWaitingConfirmations = waitingConfirmations.length > 0;
 
   return (
     <div className="flex min-h-screen w-full bg-[#f8f5f1]">
@@ -49,7 +55,7 @@ export default async function DashboardShell({ active, wide = false, children, b
         <nav className="mt-10 flex flex-1 flex-col gap-1" aria-label="Dashboard navigation">
           <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#69727d]">Workspace</p>
           {navigation.map((item) => (
-            <NavigationLink key={item.href} href={item.href} active={item.label === active}>
+            <NavigationLink key={item.href} href={item.href} active={item.label === active} attention={item.label === "Schedule" && hasWaitingConfirmations}>
               {item.label}
             </NavigationLink>
           ))}
@@ -80,7 +86,7 @@ export default async function DashboardShell({ active, wide = false, children, b
           </div>
           <nav className="flex gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Mobile dashboard navigation">
             {navigation.map((item) => (
-              <NavigationLink key={item.href} href={item.href} active={item.label === active} mobile>
+              <NavigationLink key={item.href} href={item.href} active={item.label === active} attention={item.label === "Schedule" && hasWaitingConfirmations} mobile>
                 {item.label}
               </NavigationLink>
             ))}
